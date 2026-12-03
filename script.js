@@ -132,14 +132,14 @@ const CONFIG = {
     },
     
     sourceUrls: {
-        'byxatab': 'https://4d448bd4.byxatab.pages.dev',
-        'dodi': 'https://6eb0c05d.dodi.pages.dev',
+        'byxatab': 'https://0703d768.byxatab.pages.dev',
+        'dodi': 'https://9d9efe7d.dodi.pages.dev',
         'ecologica': 'https://54208e05.ecologica2verde.pages.dev',
-        'fitgirl': 'https://d6b3746a.ecofitgirl.pages.dev',
-        'gog': 'https://416929dc.freepcgoggames.pages.dev',
-        'onlinefix': 'https://5eab4904.onlinefixme.pages.dev',
-        'insaneramzes': 'https://0f283d80.insaneramzes.pages.dev',
-        'igruha': 'https://6f55d343.igruha.pages.dev'
+        'fitgirl': 'https://575809c3.ecofitgirl.pages.dev',
+        'gog': 'https://c9780f07.freepcgoggames.pages.dev',
+        'onlinefix': 'https://f5c159bd.onlinefixme.pages.dev',
+        'insaneramzes': 'https://af0d2466.insaneramzes.pages.dev',
+        'igruha': 'https://a2183b03.igruha.pages.dev'
     },
     
     sourceSafetyLinks: {
