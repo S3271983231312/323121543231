@@ -134,7 +134,7 @@ const CONFIG = {
     sourceUrls: {
         'byxatab': 'https://b3c13a4a.byxatab.pages.dev',
         'dodi': 'https://17ba5e5d.dodi.pages.dev',
-        'ecologica': 'https://6ef604a9.ecologica2verde.pages.dev',
+        'ecologica': 'https://78296814.ecologica2verde.pages.dev',
         'fitgirl': 'https://6b4ec423.ecofitgirl.pages.dev',
         'gog': 'https://6bd4251c.freepcgoggames.pages.dev',
         'onlinefix': 'https://f830c49d.onlinefixme.pages.dev',
