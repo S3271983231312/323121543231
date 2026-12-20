@@ -138,7 +138,7 @@ const CONFIG = {
         'fitgirl': 'https://49a74e89.ecofitgirl.pages.dev',
         'gog': 'https://03cfecfc.freepcgoggames.pages.dev',
         'onlinefix': 'https://359dba34.onlinefixme.pages.dev',
-        'insaneramzes': 'https://eec7c369.insaneramzes.pages.dev',
+        'insaneramzes': 'https://f0f5cab0.insaneramzes.pages.dev',
         'igruha': 'https://98ce66f0.igruha.pages.dev'
     },
     
