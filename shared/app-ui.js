@@ -139,10 +139,6 @@
         padding: 9px 12px; border-radius: 8px; background: ${surf};
       }
       .eco-s-meta { font-size: 13px; color: ${muted}; }
-      .eco-seg { display: inline-flex; border: 1px solid ${border}; border-radius: 8px; overflow: hidden; background: ${surf}; margin-bottom: 16px; }
-      .eco-seg button { border: none; background: transparent; color: ${muted}; padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; }
-      .eco-seg button.active { background: ${light ? accent : '#ffffff'}; color: ${light ? accentInk : '#070709'}; font-weight: 700; }
-      .eco-rl-box { border: 1px solid rgba(239,68,68,0.35); background: rgba(239,68,68,0.08); border-radius: 8px; padding: 14px; margin: 12px 0; }
     `;
     document.head.appendChild(s);
   }
@@ -172,23 +168,7 @@
       </div>
     `;
 
-    const srcBg = document.createElement('div');
-    srcBg.className = 'eco-m-bg';
-    srcBg.id = 'ecoSourceModal';
-    srcBg.setAttribute('role', 'dialog');
-    srcBg.setAttribute('aria-modal', 'true');
-    srcBg.innerHTML = `
-      <div class="eco-m-card eco-m-sm">
-        <div class="eco-m-top">
-          <h3 id="ecoSmTitle">Detalhes</h3>
-          <button type="button" class="eco-m-close" id="ecoSmClose">Fechar</button>
-        </div>
-        <div id="ecoSmBody" style="display:flex;flex-direction:column;gap:12px;"></div>
-      </div>
-    `;
-
     document.body.appendChild(searchBg);
-    document.body.appendChild(srcBg);
 
     async function runGlobalSearch() {
       const lang = getLang();
@@ -263,9 +243,9 @@
             <div class="eco-s-rows">
               ${grp.matches.slice(0, 12).map(m => {
                 const hid = hitPool.push(m.magnetUri || m.url) - 1;
-                const rawHref = m.magnetUri || m.url || '';
-                const mhIdx = rawHref.indexOf('#magnet:');
-                const directMagnet = mhIdx !== -1 ? rawHref.slice(mhIdx + 1) : rawHref;
+                const buyHref = global.ECO.getBuyUrl
+                  ? global.ECO.getBuyUrl(m.url || m.magnetUri)
+                  : (m.url || m.magnetUri || '#');
                 const cleanQ = global.ECO.cleanGameTitle ? global.ECO.cleanGameTitle(m.name) : m.name;
                 if (cleanQ && igQueries.indexOf(cleanQ) === -1 && igQueries.length < 18) igQueries.push(cleanQ);
                 const igHref = global.ECO.getInstantGamingUrl ? global.ECO.getInstantGamingUrl(m.name) : 'https://www.instant-gaming.com/pt/?igr=gamer-80b395a';
@@ -281,7 +261,7 @@
                       <span class="eco-ig-price">Instant-Gaming</span>
                     </a>
                     <button type="button" class="eco-m-btn-sec" data-hit="${hid}">${global.ECO.escapeHtml(copyLbl)}</button>
-                    <a class="eco-m-btn" style="height:34px;" href="${global.ECO.escapeHtml(directMagnet)}" target="_blank" rel="noopener">${global.ECO.escapeHtml(buyLbl)}</a>
+                    <a class="eco-m-btn" style="height:34px;" href="${global.ECO.escapeHtml(buyHref)}" target="_blank" rel="noopener">${global.ECO.escapeHtml(buyLbl)}</a>
                   </div>
                 </div>
                 `;
@@ -341,12 +321,9 @@
     searchBg.addEventListener('click', e => { if (e.target === searchBg) searchBg.classList.remove('open'); });
     document.getElementById('ecoGsBtn').addEventListener('click', runGlobalSearch);
     document.getElementById('ecoGsInput').addEventListener('keydown', e => { if (e.key === 'Enter') runGlobalSearch(); });
-    document.getElementById('ecoSmClose').addEventListener('click', () => srcBg.classList.remove('open'));
-    srcBg.addEventListener('click', e => { if (e.target === srcBg) srcBg.classList.remove('open'); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
         searchBg.classList.remove('open');
-        srcBg.classList.remove('open');
       }
     });
 
@@ -368,25 +345,6 @@
         } else {
           setTimeout(() => document.getElementById('ecoGsInput').focus(), 40);
         }
-      },
-      openSourceModal: function (srcId) {
-        const src = global.ECO.sources.find(s => s.id === srcId);
-        if (!src) return;
-        const lang = getLang();
-        const t = global.ECO.i18n[lang] || global.ECO.i18n.pt;
-        document.getElementById('ecoSmTitle').textContent = `${src.name} · ${t.source_details}`;
-        document.getElementById('ecoSmClose').textContent = t.modal_close || 'Fechar';
-        const stLbl = src.status === 'trusted' ? t.status_trusted : src.status === 'verified' ? t.status_verified : t.status_risk;
-        document.getElementById('ecoSmBody').innerHTML = `
-          <div><span class="eco-s-meta">${global.ECO.escapeHtml(t.status_label)}:</span> <strong>${global.ECO.escapeHtml(stLbl)}</strong></div>
-          <div><span class="eco-s-meta">${global.ECO.escapeHtml(t.csv_file_label)}:</span> <code>${global.ECO.escapeHtml(src.csvFile)}</code></div>
-          <div><span class="eco-s-meta">${global.ECO.escapeHtml(t.total_games)}:</span> <strong>${src.gameCount.toLocaleString('pt-BR')} ${global.ECO.escapeHtml(t.games_count)}</strong></div>
-          <div><span class="eco-s-meta">${global.ECO.escapeHtml(t.csv_columns_label)}:</span><div style="margin-top:4px;font-weight:600;">${src.csvColumns.map(c => global.ECO.escapeHtml(c)).join(' · ')}</div></div>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;padding-top:8px;">
-            <a class="eco-m-btn" href="${global.ECO.escapeHtml(getCatalogHref(src.id))}" target="_blank" rel="noopener">${global.ECO.escapeHtml(t.access_catalog)}</a>
-          </div>
-        `;
-        srcBg.classList.add('open');
       }
     };
   }
@@ -474,7 +432,10 @@
       const activeImg = (galleryIdx !== null && galleryItems[galleryIdx]) ? galleryItems[galleryIdx] : null;
       const viewerOpen = Boolean((trailerActive && curYt && curYt.ok) || activeImg);
 
-      const buyHref = curGame.magnetUri || curGame.url || '#';
+      const buyHref = global.ECO.getBuyUrl
+        ? global.ECO.getBuyUrl(curGame.url || curGame.magnetUri)
+        : (curGame.url || curGame.magnetUri || '#');
+      const copyMagnet = curGame.magnetUri || curGame.url || '#';
       const igHref = (curIg && curIg.ok && curIg.url)
         ? global.ECO.appendIgAffiliate(curIg.url)
         : global.ECO.getInstantGamingUrl(curGame.name);
@@ -592,7 +553,7 @@
 
       document.getElementById('ecoGmClose').addEventListener('click', closeGameModal);
       const cp = document.getElementById('ecoGmCopy');
-      if (cp) cp.addEventListener('click', () => copyText(buyHref, 'Link magnet copiado para a área de transferência', { light }));
+      if (cp) cp.addEventListener('click', () => copyText(copyMagnet, 'Link magnet copiado para a área de transferência', { light }));
 
       const sv = document.getElementById('ecoGmSaveBtn');
       if (sv && global.ECO_V2) {

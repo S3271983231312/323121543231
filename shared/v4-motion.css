@@ -84,11 +84,6 @@
   to { transform: scaleX(1); }
 }
 
-@keyframes v4BlinkSq {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
 @keyframes v4TabIn {
   from { opacity: 0; transform: translateY(10px); }
   to { transform: translateY(0); }
@@ -660,95 +655,7 @@
   transform: translateY(-1px);
 }
 
-/* Neutral Luminous Cursor Hover FX (Req #4: ZERO green glow/border on hover; crisp specular white animations retained) */
-.fx {
-  position: relative;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  transform: perspective(700px) rotateX(0deg) rotateY(0deg) translateY(0);
-  transition: transform 420ms var(--ease), box-shadow 420ms var(--ease), border-color 320ms var(--ease);
-}
-
-.fx.hot {
-  border-color: rgba(255, 255, 255, 0.34);
-  box-shadow: 0 18px 36px -14px rgba(0, 0, 0, 0.85), 0 0 18px -8px rgba(255, 255, 255, 0.14);
-}
-
-.fx > img.v4-art {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  filter: saturate(1.02) contrast(1.03);
-  transition: transform 640ms var(--ease), filter 420ms var(--ease);
-}
-
-.fx.hot > img.v4-art {
-  transform: scale(1.055);
-  filter: saturate(1.08) contrast(1.05) brightness(1.05);
-}
-
-/* Specular Cursor Light Lens (neutral pure white sheen) */
-.fx::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.06) 42%, transparent 72%);
-  opacity: 0;
-  mix-blend-mode: screen;
-  transition: opacity 280ms var(--ease);
-  pointer-events: none;
-}
-
-.fx.hot::before {
-  opacity: 1;
-}
-
-/* Rim Edge Light Sweep (neutral ice-white highlight, zero green) */
-.fx::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), inset 0 -22px 32px -20px rgba(255, 255, 255, 0.16);
-  opacity: 0;
-  transition: opacity 320ms var(--ease);
-  pointer-events: none;
-}
-
-.fx.hot::after {
-  opacity: 1;
-}
-
-/* Variant Hover Tunes Across Previews (Zero Green) */
-.fx.fx-tilt.hot {
-  transform: perspective(700px) rotateX(calc(var(--ry, 0) * -4.2deg)) rotateY(calc(var(--rx, 0) * 4.2deg)) translateY(-3px);
-}
-
-.fx.fx-gleam::before {
-  background: linear-gradient(118deg, transparent 22%, rgba(255, 255, 255, 0.24) 48%, rgba(255, 255, 255, 0.08) 54%, transparent 74%);
-  transform: translateX(-110%);
-  opacity: 1;
-  transition: transform 620ms var(--ease);
-}
-
-.fx.fx-gleam.hot::before {
-  transform: translateX(110%);
-}
-
-.fx.fx-prism.hot {
-  transform: translateY(-3px);
-}
-
-.fx.fx-prism::before {
-  background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.24), rgba(148, 163, 184, 0.12) 42%, transparent 72%);
-}
-
-/* Scroll Reveal Cards + 5-Square Rate Meter */
+/* Scroll Reveal Cards */
 .rv {
   opacity: 0.92;
   transform: translateY(6px);
@@ -759,29 +666,6 @@
 .rv.in {
   opacity: 1;
   transform: translateY(0);
-}
-
-.rate {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.rate i {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 1.5px;
-  background: rgba(148, 163, 184, 0.28);
-}
-
-.rate i.on {
-  background: var(--accent);
-}
-
-.src-card.hot .rate i.on,
-.k-card.hot .rate i.on {
-  animation: v4BlinkSq 600ms var(--ease);
 }
 
 /* Shared Editorial Source Card (Screenshot Match - Req #18) & Social Links (Req #19) */
@@ -900,39 +784,6 @@
   background: var(--border);
 }
 
-.src-meta-bar {
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 13px;
-}
-
-.src-status-pill {
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  background: rgba(34, 197, 94, 0.14);
-  color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.28);
-}
-
-.src-status-pill.safe {
-  background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
-  border-color: rgba(56, 189, 248, 0.26);
-}
-
-.src-games-cnt {
-  color: var(--muted);
-  font-weight: 500;
-}
-
 .btn-open-full {
   width: 100%;
   height: 38px;
@@ -956,87 +807,6 @@
   border-color: #e4e4e7;
 }
 
-/* 5 Distinct Editorial Card Header/Footer Styles (Zero AI-Slop Capsules & Squares) */
-.src-head-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.src-top-stat {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-  white-space: nowrap;
-}
-
-.src-top-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #d4d4d8;
-  white-space: nowrap;
-}
-.src-top-status i { color: #22c55e; font-style: normal; }
-
-.src-dot-txt {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-}
-.src-dot-txt .dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #22c55e;
-  flex-shrink: 0;
-}
-.src-dot-txt .dot.safe { background: #38bdf8; }
-
-.src-score-txt {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.src-score-txt strong { color: #ffffff; font-size: 14px; font-weight: 700; }
-
-.src-bar-lbl {
-  border-left: 2px solid #22c55e;
-  padding-left: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text);
-}
-.src-bar-lbl.safe { border-left-color: #38bdf8; }
-
-.src-seg-meter {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--muted);
-}
-.src-seg-track {
-  display: inline-grid;
-  grid-template-columns: repeat(5, 14px);
-  gap: 3px;
-}
-.src-seg-track i {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.14);
-}
-.src-seg-track i.on { background: #ffffff; }
-
 .src-spec-ledger {
   margin-top: auto;
   border-top: 1px solid var(--border);
@@ -1054,17 +824,6 @@
 .src-spec-cell + .src-spec-cell { border-left: 1px solid var(--border); }
 .src-spec-cell span { font-size: 12px; color: var(--muted); }
 .src-spec-cell strong { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-.src-fine-stars {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 1px;
-}
-.src-fine-stars .on { color: #ffffff; }
-.src-fine-stars .off { color: rgba(255, 255, 255, 0.22); }
 
 /* Catalog Sidebar Metrics & Separated Favorites */
 .rail-metrics {

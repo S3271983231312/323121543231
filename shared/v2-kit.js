@@ -1,7 +1,6 @@
-/* Wave 2 Shared Kit: Optimistic UI (Saved Games/Sources + Instant Copy), Skeletons, Empty States, Smooth Transitions */
+/* Wave 2 Shared Kit: Optimistic UI (Saved Games), Skeletons, Empty States, Smooth Transitions */
 (function (global) {
   const GAMES_KEY = 'eco_v2_saved_games';
-  const SOURCES_KEY = 'eco_v2_saved_sources';
 
   function readMap(key) {
     try {
@@ -102,74 +101,6 @@
     return nextSaved;
   }
 
-  /* Optimistic pinned source toggle on Principal pages */
-  function getSavedSourcesMap() {
-    return readMap(SOURCES_KEY);
-  }
-
-  function isSourcePinned(srcId) {
-    return Boolean(getSavedSourcesMap()[srcId]);
-  }
-
-  function getPinnedSourceCount() {
-    return Object.keys(getSavedSourcesMap()).length;
-  }
-
-  function togglePinSource(src, btnEl, onChange, theme) {
-    const map = getSavedSourcesMap();
-    const wasPinned = Boolean(map[src.id]);
-    const nextPinned = !wasPinned;
-
-    if (btnEl) {
-      btnEl.dataset.pinned = nextPinned ? 'true' : 'false';
-      btnEl.setAttribute('aria-pressed', nextPinned ? 'true' : 'false');
-      btnEl.classList.toggle('is-pinned', nextPinned);
-      btnEl.textContent = nextPinned ? 'Fixado ★' : 'Fixar';
-    }
-
-    if (nextPinned) {
-      map[src.id] = { id: src.id, name: src.name, savedAt: Date.now() };
-    } else {
-      delete map[src.id];
-    }
-
-    const ok = writeMap(SOURCES_KEY, map);
-    if (!ok) {
-      if (btnEl) {
-        btnEl.dataset.pinned = wasPinned ? 'true' : 'false';
-        btnEl.classList.toggle('is-pinned', wasPinned);
-        btnEl.textContent = wasPinned ? 'Fixado ★' : 'Fixar';
-      }
-      return wasPinned;
-    }
-
-    if (typeof onChange === 'function') onChange(Object.keys(map).length, nextPinned);
-    if (global.ECO_UI) {
-      global.ECO_UI.showToast(
-        nextPinned ? `${src.name} fixado no topo` : `${src.name} desfixado`,
-        theme
-      );
-    }
-    return nextPinned;
-  }
-
-  /* Optimistic Copy with immediate button state transition + clipboard sync */
-  function optimisticCopy(btnEl, text, toastMsg, theme) {
-    if (btnEl) {
-      if (!btnEl.dataset.origLabel) btnEl.dataset.origLabel = btnEl.textContent.trim();
-      btnEl.textContent = 'Copiado ✓';
-      btnEl.classList.add('is-copied');
-      clearTimeout(btnEl._copyTm);
-      btnEl._copyTm = setTimeout(() => {
-        btnEl.textContent = btnEl.dataset.origLabel || 'Copiar Magnet';
-        btnEl.classList.remove('is-copied');
-      }, 1900);
-    }
-    if (global.ECO_UI) {
-      global.ECO_UI.copyText(text, toastMsg || 'Magnet link copiado', theme);
-    }
-  }
-
   /* Smooth cross-page navigation transitions (graceful fallback when CSS View Transition isn't triggered inside iframe) */
   function initPageTransitions() {
     document.body.classList.add('eco-v2-body');
@@ -212,24 +143,6 @@
             <div class="eco-sk eco-sk-btn" style="flex:1;"></div>
             <div class="eco-sk eco-sk-btn" style="width:86px;"></div>
           </div>
-        </div>
-      </div>
-    `).join('');
-  }
-
-  function renderCatalogRowSkeletons(count, rowClass) {
-    const n = count || 8;
-    const cls = rowClass || 'game-row';
-    return Array.from({ length: n }).map(() => `
-      <div class="${cls} eco-sk-row" aria-hidden="true" style="align-items:center;">
-        <div class="eco-sk" style="width:136px;aspect-ratio:460/215;border-radius:6px;flex-shrink:0;"></div>
-        <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
-          <div class="eco-sk eco-sk-title" style="width:52%;"></div>
-          <div class="eco-sk eco-sk-line" style="width:36%;"></div>
-        </div>
-        <div style="display:flex;gap:8px;flex-shrink:0;">
-          <div class="eco-sk eco-sk-btn" style="width:110px;"></div>
-          <div class="eco-sk eco-sk-btn" style="width:82px;"></div>
         </div>
       </div>
     `).join('');
@@ -287,15 +200,8 @@
     getSavedGamesList,
     isGameSaved,
     toggleSavedGame,
-    getSavedSourcesMap,
-    isSourcePinned,
-    getPinnedSourceCount,
-    togglePinSource,
-    optimisticCopy,
     initPageTransitions,
     renderCatalogCardSkeletons,
-    renderCatalogSkeletons: renderCatalogCardSkeletons,
-    renderCatalogRowSkeletons,
     renderPrincipalSkeletons,
     renderEmptyState
   };

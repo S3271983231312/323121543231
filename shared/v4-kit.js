@@ -7,11 +7,6 @@
     return `<svg width="17" height="17" viewBox="0 0 324 348" fill="none" aria-hidden="true" style="flex-shrink:0;"><defs><linearGradient id="${idA}" x1="0" y1="348" x2="319" y2="167" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff8a15"/><stop offset="1" stop-color="#ff3131"/></linearGradient><linearGradient id="${idB}" x1="11" y1="219" x2="97" y2="72" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ff771b"/><stop offset="1" stop-color="#ff452b" stop-opacity="0"/></linearGradient></defs><g transform="matrix(1.013953 0 0 1.013953 .002702 -4.857437)"><path d="M50.082 4.795a16.72 16.72 0 0 0-7.939 2.242L8.391 26.51C.368 31.137-2.383 41.393 2.248 49.414c3.108 5.379 8.748 8.385 14.547 8.385a16.72 16.72 0 0 0 8.375-2.248l33.752-19.472c8.023-4.627 10.774-14.884 6.143-22.904-3.186-5.513-9.032-8.533-14.982-8.379zm84.151 48.289c-2.896 0-5.793.749-8.389 2.246L8.389 123.092c-8.025 4.63-10.774 14.884-6.141 22.904 3.108 5.379 8.748 8.385 14.547 8.385a16.72 16.72 0 0 0 8.373-2.248l109.063-62.922 134.232 77.443L33.556 302.176v-58.082l1.859-1.073-24.527-24.581-2.5 1.454c-5.192 2.995-8.389 8.531-8.389 14.521v96.801c0 5.991 3.197 11.526 8.389 14.521 2.596 1.498 5.493 2.246 8.391 2.246a16.77 16.77 0 0 0 8.389-2.246L310.41 181.172a16.77 16.77 0 0 0 8.391-14.52c.002-5.992-3.199-11.525-8.391-14.52l-83.609-48.236c-.179-.108-.36-.212-.543-.312L142.621 55.33a16.78 16.78 0 0 0-8.389-2.246z" fill="url(#${idA})"/><path d="M184.481 118.255L15.633 215.661l-6.096 3.57 24.019 24.863 184.483-106.478z" fill="url(#${idB})"/></g></svg>`;
   }
 
-  function renderRateSquares(stars) {
-    const score = Math.max(1, Math.min(5, Math.round(Number(stars) || 4)));
-    return `<span class="rate" title="${score}/5" aria-label="${score}/5">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= score ? 'on' : ''}"></i>`).join('')}</span>`;
-  }
-
   function syncSideIndicator(navEl) {
     if (!navEl) return;
     const ind = navEl.querySelector('.v4-side-ind');
@@ -52,7 +47,7 @@
     const scope = root || document;
     const finePointer = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 
-    scope.querySelectorAll('.fx, .k-media.fx-aperture').forEach(box => {
+    scope.querySelectorAll('.k-media.fx-aperture').forEach(box => {
       if (box._fxBound) return;
       box._fxBound = true;
       const card = box.closest('.src-card, .k-card');
@@ -66,10 +61,6 @@
           const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
           const px = ((nx - 0.5) * 2).toFixed(2);
           const py = ((ny - 0.5) * 2).toFixed(2);
-          box.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
-          box.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
-          box.style.setProperty('--rx', px);
-          box.style.setProperty('--ry', py);
           box.style.setProperty('--pan-x', px);
           box.style.setProperty('--pan-y', py);
         };
@@ -81,8 +72,6 @@
         target.addEventListener('mousemove', move);
         target.addEventListener('mouseleave', () => {
           box.classList.remove('hot');
-          box.style.setProperty('--rx', '0');
-          box.style.setProperty('--ry', '0');
           box.style.setProperty('--pan-x', '0');
           box.style.setProperty('--pan-y', '0');
           if (card) card.classList.remove('hot');
@@ -436,7 +425,9 @@
       catJumpEl.href = getCatalogHref(g.sourceId);
       catJumpEl.textContent = t.hero_view_catalog || 'Ver no catálogo →';
 
-      buyEl.href = g.magnetUri || g.url || '#';
+      buyEl.href = (global.ECO.getBuyUrl
+        ? global.ECO.getBuyUrl(g.url || g.magnetUri)
+        : (g.url || g.magnetUri)) || '#';
       buyEl.textContent = t.hero_buy_game || 'Comprar Jogo';
       igBtnEl.href = g.instantGamingUrl;
 
@@ -658,7 +649,6 @@
 
   global.ECO_V4 = {
     getIgSvg,
-    renderRateSquares,
     syncSideIndicator,
     initLangPill,
     attachFxMotion,

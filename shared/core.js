@@ -968,18 +968,6 @@
     return promise;
   }
 
-  async function fetchInstantGamingBatch(rawNames) {
-    const list = Array.isArray(rawNames) ? rawNames : [];
-    const results = new Map();
-    await Promise.all(list.map(async name => {
-      const clean = cleanGameTitle(name);
-      if (clean && !results.has(clean)) {
-        results.set(clean, await fetchInstantGamingPrice(clean));
-      }
-    }));
-    return results;
-  }
-
   function getYouTubeSearchUrl(name) {
     const clean = cleanGameTitle(name) || String(name || '').trim();
     return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${clean} official trailer`)}`;
@@ -1028,6 +1016,14 @@
 
     _ytInflight.set(cacheKey, reqPromise);
     return reqPromise;
+  }
+
+  function getBuyUrl(rawUrl) {
+    const raw = String(rawUrl || '').trim();
+    if (!raw || raw === '#') return '#';
+    if (/^https?:\/\/regirako\.github\.io\/Magnet2URL\/#magnet:/i.test(raw)) return raw;
+    if (/^magnet:/i.test(raw)) return `https://regirako.github.io/Magnet2URL/#${raw}`;
+    return raw;
   }
 
   function getSteamUrl(game) {
@@ -1103,7 +1099,6 @@
     searchAllCatalogs,
     fetchSteamDetails,
     fetchInstantGamingPrice,
-    fetchInstantGamingBatch,
     fetchYouTubeTrailer,
     getYouTubeSearchUrl,
     parseCsvText,
@@ -1111,6 +1106,7 @@
     cleanGameTitle,
     appendIgAffiliate,
     getInstantGamingUrl,
+    getBuyUrl,
     getSteamUrl,
     pickSpotlightGames,
     translateProCon,
