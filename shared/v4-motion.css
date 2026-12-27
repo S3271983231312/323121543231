@@ -1,4 +1,4 @@
-/* Série V4 Motion Engine: Kazumi Pure Dark Refined + Bespoke Scrollbars + Full-Height Bento + Original Cursor FX */
+/* Grafite Fosco Motion Engine + Custom Scrollbars + Bento Spotlight + Cursor FX */
 
 :root {
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -44,19 +44,39 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-@keyframes v4WipeR {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
+@keyframes v4SlideInNext {
+  from { opacity: 0; transform: translate3d(28px, 0, 0) scale(1.015); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 
-@keyframes v4WipeL {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0 0 0 0); }
+@keyframes v4SlideInPrev {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0) scale(1.015); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes v4SlideOutLeft {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0.25; transform: translate3d(-18px, 0, 0) scale(0.99); }
+}
+
+@keyframes v4SlideOutRight {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0.25; transform: translate3d(18px, 0, 0) scale(0.99); }
+}
+
+@keyframes v4FadeInMobile {
+  from { opacity: 0; transform: translate3d(14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes v4FadeInMobilePrev {
+  from { opacity: 0; transform: translate3d(-14px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 @keyframes v4HeroZoom {
-  from { transform: scale(1.06); }
-  to { transform: scale(1); }
+  from { opacity: 0.92; transform: scale(1.03); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 @keyframes v4DotFill {
@@ -304,6 +324,7 @@
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
+  touch-action: pan-y;
 }
 
 .v4-stage::after {
@@ -312,23 +333,28 @@
   inset: 0;
   background: linear-gradient(180deg, rgba(0, 0, 0, 0.34) 0%, transparent 28%, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
   pointer-events: none;
-  z-index: 2;
+  z-index: 3;
 }
 
-.v4-stage img.v4-bg-prev {
+.v4-slides-deck {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 18% center;
-  z-index: 0;
-  pointer-events: none;
+  z-index: 1;
 }
 
-.v4-stage img.v4-bg-art {
-  position: relative;
-  z-index: 1;
+.v4-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.v4-slide img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -336,16 +362,38 @@
   display: block;
 }
 
-.v4-stage.entering img.v4-bg-art {
-  animation: v4HeroZoom 900ms var(--ease) both;
+.v4-slide.is-prev {
+  opacity: 1;
+  visibility: visible;
+  z-index: 1;
+  will-change: transform, opacity;
 }
 
-.v4-stage.wiping-r img.v4-bg-art {
-  animation: v4WipeR 420ms var(--ease) both, v4HeroZoom 1100ms var(--ease) both;
+.v4-slide.is-prev.dir-next {
+  animation: v4SlideOutLeft 400ms var(--ease) both;
 }
 
-.v4-stage.wiping-l img.v4-bg-art {
-  animation: v4WipeL 420ms var(--ease) both, v4HeroZoom 1100ms var(--ease) both;
+.v4-slide.is-prev.dir-prev {
+  animation: v4SlideOutRight 400ms var(--ease) both;
+}
+
+.v4-slide.is-active {
+  opacity: 1;
+  visibility: visible;
+  z-index: 2;
+  will-change: transform, opacity;
+}
+
+.v4-slide.is-active.is-entering {
+  animation: v4HeroZoom 640ms var(--ease) both;
+}
+
+.v4-slide.is-active.dir-next {
+  animation: v4SlideInNext 420ms var(--ease) both;
+}
+
+.v4-slide.is-active.dir-prev {
+  animation: v4SlideInPrev 420ms var(--ease) both;
 }
 
 .v4-hero-chips {
@@ -700,7 +748,7 @@
   background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.24), rgba(148, 163, 184, 0.12) 42%, transparent 72%);
 }
 
-/* Scroll Reveal Cards + 5-Square Kazumi Rate Meter */
+/* Scroll Reveal Cards + 5-Square Rate Meter */
 .rv {
   opacity: 0.92;
   transform: translateY(6px);
@@ -1074,17 +1122,25 @@
     grid-row: 1;
     height: auto;
     aspect-ratio: 16 / 9;
-    min-height: 230px;
+    min-height: 196px;
     max-height: 360px;
   }
   .v4-dots { grid-column: 1; grid-row: 2; }
   .v4-side { grid-column: 1; grid-row: 3; height: auto; }
-  .v4-info { min-height: 250px; }
+  .v4-info { min-height: 236px; }
+  /* Avoid expensive mobile backdrop-filter/blur repaints over animating slides */
+  .v4-info-bg { display: none; }
+  .v4-chip, .v4-stage-badge, .v4-round { backdrop-filter: none; background: rgba(12, 14, 18, 0.84); }
+  .v4-slide.is-active.dir-next { animation: v4FadeInMobile 280ms var(--ease) both; }
+  .v4-slide.is-active.dir-prev { animation: v4FadeInMobilePrev 280ms var(--ease) both; }
+  .v4-slide.is-prev.dir-next,
+  .v4-slide.is-prev.dir-prev { animation: none; opacity: 0.35; }
 }
 
 @media (max-width: 720px) {
-  .v4-stage { min-height: 210px; }
-  .v4-info { padding: 18px; }
+  .v4-stage { min-height: 184px; }
+  .v4-hero-chips .v4-chip:nth-child(n + 3) { display: none; }
+  .v4-info { padding: 16px; min-height: 224px; }
   .v4-lang button { padding: 0 7px; }
   .v4-hero { width: 100%; min-width: 0; }
 }
@@ -1664,5 +1720,263 @@
   }
   .eco-v4-ss-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ==================== Catalog Card Monochrome -> Full-Color Aperture & Shutter Gleam Motion ==================== */
+.k-card .k-media.fx-aperture {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--surface-alt, #18181c);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  isolation: isolate;
+  transition: border-color 260ms var(--ease);
+}
+
+.k-card .k-media.fx-aperture > img.v4-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  filter: grayscale(0.86) saturate(0.16) brightness(0.8) contrast(1.07);
+  transform: translate3d(0, 0, 0) scale(1.015);
+  transition: transform 540ms var(--ease), filter 420ms var(--ease);
+  will-change: transform, filter;
+}
+
+/* Subtle resting gradient scrim + diagonal silk shutter sweep */
+.k-card .k-media.fx-aperture::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(11, 11, 12, 0.06) 0%, rgba(11, 11, 12, 0.34) 100%),
+    linear-gradient(116deg, transparent 26%, rgba(255, 255, 255, 0.24) 47%, rgba(255, 255, 255, 0.07) 54%, transparent 72%);
+  background-size: 100% 100%, 240% 100%;
+  background-position: 0 0, 140% 0;
+  opacity: 0.92;
+  transition: background-position 680ms var(--ease), opacity 300ms var(--ease);
+}
+
+/* Architectural viewfinder corner brackets */
+.k-card .k-media.fx-aperture::after {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.045);
+  transition: opacity 240ms var(--ease), transform 340ms var(--ease);
+  background:
+    linear-gradient(#ffffff, #ffffff) top left / 12px 1.5px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top left / 1.5px 12px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 12px 1.5px no-repeat,
+    linear-gradient(#ffffff, #ffffff) top right / 1.5px 12px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom left / 12px 1.5px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom left / 1.5px 12px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 12px 1.5px no-repeat,
+    linear-gradient(#ffffff, #ffffff) bottom right / 1.5px 12px no-repeat;
+}
+
+.k-card:hover .k-media.fx-aperture,
+.k-card:focus-visible .k-media.fx-aperture,
+.k-card.hot .k-media.fx-aperture,
+.k-card.touch-lit .k-media.fx-aperture {
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.k-card:hover .k-media.fx-aperture > img.v4-art,
+.k-card:focus-visible .k-media.fx-aperture > img.v4-art,
+.k-card.hot .k-media.fx-aperture > img.v4-art,
+.k-card.touch-lit .k-media.fx-aperture > img.v4-art {
+  filter: grayscale(0) saturate(1.16) brightness(1.05) contrast(1.04);
+  transform: translate3d(calc(var(--pan-x, 0) * -7px), calc(var(--pan-y, 0) * -5px), 0) scale(1.08);
+}
+
+.k-card:hover .k-media.fx-aperture::before,
+.k-card:focus-visible .k-media.fx-aperture::before,
+.k-card.hot .k-media.fx-aperture::before,
+.k-card.touch-lit .k-media.fx-aperture::before {
+  background-position: 0 0, -40% 0;
+  opacity: 1;
+}
+
+.k-card:hover .k-media.fx-aperture::after,
+.k-card:focus-visible .k-media.fx-aperture::after,
+.k-card.hot .k-media.fx-aperture::after,
+.k-card.touch-lit .k-media.fx-aperture::after {
+  opacity: 0.88;
+  transform: scale(1);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .k-card:hover .k-media.fx-aperture > img.v4-art {
+    transform: translate3d(0, 0, 0) scale(1.03);
+  }
+  .k-card:active .k-media.fx-aperture > img.v4-art,
+  .k-card.touch-lit .k-media.fx-aperture > img.v4-art {
+    filter: grayscale(0) saturate(1.12) brightness(1.04);
+    transform: translate3d(0, 0, 0) scale(1.035);
+  }
+}
+
+/* ==================== Catalog Entry Splash Preloader ==================== */
+@keyframes ecoSplashLogoIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ecoSplashTextIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ecoCatalogEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.eco-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(58% 44% at 50% 42%, rgba(255, 255, 255, 0.045), transparent 72%),
+    #0b0b0c;
+  opacity: 1;
+  transition: opacity 380ms var(--ease) 70ms, visibility 380ms var(--ease) 70ms;
+}
+
+.eco-splash-inner {
+  width: 100%;
+  max-width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+}
+
+.eco-splash-logo-wrap {
+  width: clamp(68px, 16vw, 88px);
+  height: clamp(68px, 16vw, 88px);
+  display: grid;
+  place-items: center;
+  animation: ecoSplashLogoIn 520ms var(--ease) both;
+  transition: transform 420ms var(--ease), opacity 320ms var(--ease);
+}
+
+.eco-splash-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.eco-splash-brand {
+  font-family: 'DM Sans', sans-serif;
+  font-size: clamp(13px, 3.4vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fafafa;
+  animation: ecoSplashTextIn 480ms var(--ease) 90ms both;
+  transition: transform 280ms var(--ease), opacity 240ms var(--ease);
+}
+
+.eco-splash-sub {
+  font-size: 13px;
+  color: #a1a1aa;
+  margin-top: -6px;
+  animation: ecoSplashTextIn 480ms var(--ease) 140ms both;
+  transition: transform 280ms var(--ease), opacity 240ms var(--ease);
+}
+
+.eco-splash-track {
+  width: min(220px, 72vw);
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+  margin-top: 6px;
+  animation: ecoSplashTextIn 460ms var(--ease) 160ms both;
+  transition: opacity 220ms var(--ease), transform 260ms var(--ease);
+}
+
+.eco-splash-fill {
+  width: 100%;
+  height: 100%;
+  background: #ffffff;
+  border-radius: 999px;
+  transform-origin: left center;
+  transform: scaleX(0.06);
+  will-change: transform;
+}
+
+.eco-splash-status {
+  font-size: 13px;
+  color: #d4d4d8;
+  min-height: 20px;
+  transition: opacity 220ms var(--ease), transform 260ms var(--ease);
+}
+
+/* Forward zoom push on completion */
+.eco-splash.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.eco-splash.is-leaving .eco-splash-logo-wrap {
+  transform: translate3d(0, 0, 0) scale(1.24);
+  opacity: 0;
+}
+
+.eco-splash.is-leaving .eco-splash-brand,
+.eco-splash.is-leaving .eco-splash-sub,
+.eco-splash.is-leaving .eco-splash-track,
+.eco-splash.is-leaving .eco-splash-status {
+  opacity: 0;
+  transform: translate3d(0, 8px, 0);
+}
+
+.eco-catalog-entered .topbar,
+.eco-catalog-entered .layout {
+  animation: ecoCatalogEnter 420ms var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .eco-splash-logo-wrap,
+  .eco-splash-brand,
+  .eco-splash-sub,
+  .eco-splash-track,
+  .eco-catalog-entered .topbar,
+  .eco-catalog-entered .layout {
+    animation: none !important;
   }
 }

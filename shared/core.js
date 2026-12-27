@@ -602,30 +602,69 @@
   function resolveCatalogCsvUrl(source, versionSha) {
     const csvFilesCfg = (global.CONFIG && global.CONFIG.csvFiles) || {};
     const filename = csvFilesCfg[source.id] || source.csvFile;
-    const encoded = encodeURIComponent(filename);
+    const encoded = filename.includes('/')
+      ? filename.split('/').map(encodeURIComponent).join('/')
+      : encodeURIComponent(filename);
 
-    if (global.CATALOG_CONFIG && global.CATALOG_CONFIG.id === source.id) {
-      const localPath = global.CATALOG_CONFIG.csvFile || filename;
+    if ((global.CATALOG_CONFIG && global.CATALOG_CONFIG.id === source.id) || filename.includes('/')) {
+      const localPath = (global.CATALOG_CONFIG && global.CATALOG_CONFIG.csvFile) || encoded;
       return versionSha ? `${localPath}?v=${String(versionSha).slice(0, 8)}` : localPath;
     }
 
     const base = getSourceBaseUrl(source.id);
-    if (!base) return encoded;
+    if (!base || base.includes('catalogo.html')) return encoded;
     return versionSha ? `${base}/${encoded}?v=${String(versionSha).slice(0, 8)}` : `${base}/${encoded}`;
   }
 
-  async function loadCatalog(catId, versionSha) {
+  async function loadCatalog(catId, versionSha, onProgress) {
     const id = (catId || (global.CATALOG_CONFIG && global.CATALOG_CONFIG.id) || 'byxatab').toLowerCase();
-    if (_csvCache.has(id)) return _csvCache.get(id);
+    if (_csvCache.has(id)) {
+      if (typeof onProgress === 'function') onProgress({ phase: 'done', pct: 100 });
+      return _csvCache.get(id);
+    }
 
     const source = SOURCES.find(s => s.id === id) || SOURCES[0];
     const fetchUrl = resolveCatalogCsvUrl(source, versionSha);
+    if (typeof onProgress === 'function') onProgress({ phase: 'download', pct: 14 });
     const resp = await fetch(fetchUrl);
     if (!resp.ok) throw new Error('Falha ao ler ' + fetchUrl + ' (HTTP ' + resp.status + ')');
-    const buf = await resp.arrayBuffer();
+
+    let buf;
+    const totalBytes = Number(resp.headers.get('content-length') || 0);
+    if (resp.body && typeof resp.body.getReader === 'function' && typeof onProgress === 'function') {
+      const reader = resp.body.getReader();
+      const chunks = [];
+      let received = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value) {
+          chunks.push(value);
+          received += value.byteLength;
+          const pct = totalBytes > 0
+            ? Math.min(54, 16 + Math.round((received / totalBytes) * 38))
+            : Math.min(52, 16 + Math.round(received / 25000));
+          onProgress({ phase: 'download', pct, loaded: received, total: totalBytes });
+        }
+      }
+      const merged = new Uint8Array(received);
+      let offset = 0;
+      for (const ch of chunks) {
+        merged.set(ch, offset);
+        offset += ch.byteLength;
+      }
+      buf = merged.buffer;
+    } else {
+      buf = await resp.arrayBuffer();
+      if (typeof onProgress === 'function') onProgress({ phase: 'download', pct: 54 });
+    }
+
+    if (typeof onProgress === 'function') onProgress({ phase: 'decompress', pct: 64 });
     const csvText = await gunzipBuffer(buf);
+    if (typeof onProgress === 'function') onProgress({ phase: 'parse', pct: 78 });
     const parsed = parseCsvText(csvText, source);
     _csvCache.set(source.id, parsed);
+    if (typeof onProgress === 'function') onProgress({ phase: 'done', pct: 86 });
     return parsed;
   }
 

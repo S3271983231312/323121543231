@@ -50,33 +50,51 @@
 
   function attachFxMotion(root) {
     const scope = root || document;
-    scope.querySelectorAll('.fx').forEach(box => {
+    const finePointer = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+
+    scope.querySelectorAll('.fx, .k-media.fx-aperture').forEach(box => {
       if (box._fxBound) return;
       box._fxBound = true;
-      const move = (e) => {
-        const rect = box.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const nx = (e.clientX - rect.left) / rect.width;
-        const ny = (e.clientY - rect.top) / rect.height;
-        box.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
-        box.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
-        box.style.setProperty('--rx', ((nx - 0.5) * 2).toFixed(2));
-        box.style.setProperty('--ry', ((ny - 0.5) * 2).toFixed(2));
-      };
-      box.addEventListener('mouseenter', e => {
-        move(e);
-        box.classList.add('hot');
-        const card = box.closest('.src-card, .k-card');
-        if (card) card.classList.add('hot');
-      });
-      box.addEventListener('mousemove', move);
-      box.addEventListener('mouseleave', () => {
-        box.classList.remove('hot');
-        box.style.setProperty('--rx', '0');
-        box.style.setProperty('--ry', '0');
-        const card = box.closest('.src-card, .k-card');
-        if (card) card.classList.remove('hot');
-      });
+      const card = box.closest('.src-card, .k-card');
+      const target = card || box;
+
+      if (finePointer) {
+        const move = (e) => {
+          const rect = box.getBoundingClientRect();
+          if (!rect.width || !rect.height) return;
+          const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+          const px = ((nx - 0.5) * 2).toFixed(2);
+          const py = ((ny - 0.5) * 2).toFixed(2);
+          box.style.setProperty('--mx', `${(nx * 100).toFixed(1)}%`);
+          box.style.setProperty('--my', `${(ny * 100).toFixed(1)}%`);
+          box.style.setProperty('--rx', px);
+          box.style.setProperty('--ry', py);
+          box.style.setProperty('--pan-x', px);
+          box.style.setProperty('--pan-y', py);
+        };
+        target.addEventListener('mouseenter', e => {
+          move(e);
+          box.classList.add('hot');
+          if (card) card.classList.add('hot');
+        });
+        target.addEventListener('mousemove', move);
+        target.addEventListener('mouseleave', () => {
+          box.classList.remove('hot');
+          box.style.setProperty('--rx', '0');
+          box.style.setProperty('--ry', '0');
+          box.style.setProperty('--pan-x', '0');
+          box.style.setProperty('--pan-y', '0');
+          if (card) card.classList.remove('hot');
+        });
+      } else if (card) {
+        card.addEventListener('touchstart', () => {
+          scope.querySelectorAll('.k-card.touch-lit').forEach(other => {
+            if (other !== card) other.classList.remove('touch-lit');
+          });
+          card.classList.add('touch-lit');
+        }, { passive: true });
+      }
     });
 
     const reveals = Array.from(scope.querySelectorAll('.rv:not(.in)'));
@@ -95,6 +113,128 @@
     } else {
       reveals.forEach(el => el.classList.add('in'));
     }
+  }
+
+  /* Entry Splash Screen (>= 2s continuous 60fps fill to 100% + logo forward push) */
+  function createEntrySplash(options) {
+    const opts = options || {};
+    const catalogLabel = opts.catalogName || 'Catálogo';
+    const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const minDuration = reduced ? 0 : Math.max(2000, Number(opts.minDurationMs) || 2100);
+
+    const old = document.getElementById('ecoEntrySplash');
+    if (old) old.remove();
+
+    const el = document.createElement('div');
+    el.id = 'ecoEntrySplash';
+    el.className = 'eco-splash';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = `
+      <div class="eco-splash-inner">
+        <div class="eco-splash-logo-wrap">
+          <img class="eco-splash-logo" src="assets/logos/logo.png" alt="Ecológica Verde">
+        </div>
+        <div class="eco-splash-brand">ECOLÓGICA VERDE</div>
+        <div class="eco-splash-sub" id="ecoSplashSub">${global.ECO.escapeHtml(catalogLabel)}</div>
+        <div class="eco-splash-track" aria-hidden="true">
+          <div class="eco-splash-fill" id="ecoSplashFill"></div>
+        </div>
+        <div class="eco-splash-status num" id="ecoSplashStatus">Iniciando catálogo · 6%</div>
+      </div>
+    `;
+    document.body.appendChild(el);
+
+    const startTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const getNow = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+    const fillEl = el.querySelector('#ecoSplashFill');
+    const statusEl = el.querySelector('#ecoSplashStatus');
+    const subEl = el.querySelector('#ecoSplashSub');
+
+    let visualPct = 6;
+    let targetPct = 14;
+    let statusLabel = 'Iniciando catálogo';
+    let dataReady = false;
+    let finished = false;
+    let rafId = null;
+
+    function paintVisual() {
+      const shown = Math.max(0, Math.min(100, Math.round(visualPct)));
+      if (fillEl) fillEl.style.transform = `scaleX(${(visualPct / 100).toFixed(4)})`;
+      if (statusEl) statusEl.textContent = `${statusLabel} · ${shown}%`;
+    }
+
+    function stepFrame() {
+      if (finished) return;
+      const elapsed = getNow() - startTs;
+      const timeRatio = minDuration > 0 ? Math.min(1, elapsed / minDuration) : 1;
+      const easedTime = 1 - Math.pow(1 - timeRatio, 1.85);
+      const timePacedPct = 6 + easedTime * 94;
+
+      if (dataReady) {
+        visualPct = Math.max(visualPct, Math.min(100, timePacedPct));
+        if (timeRatio >= 1) visualPct = 100;
+      } else {
+        const cap = Math.min(targetPct, Math.max(18, Math.min(94, timePacedPct)));
+        visualPct = Math.max(visualPct, visualPct + (cap - visualPct) * 0.16);
+      }
+
+      paintVisual();
+      if (!finished && (visualPct < 100 || !dataReady || elapsed < minDuration)) {
+        rafId = requestAnimationFrame(stepFrame);
+      }
+    }
+
+    if (!reduced && typeof requestAnimationFrame === 'function') {
+      rafId = requestAnimationFrame(stepFrame);
+    }
+
+    function setProgress(pct, label, subTitle) {
+      targetPct = Math.max(targetPct, Math.min(100, Math.round(Number(pct) || 0)));
+      if (label) statusLabel = label;
+      if (subEl && subTitle) subEl.textContent = subTitle;
+      if (reduced) {
+        visualPct = targetPct;
+        paintVisual();
+      }
+    }
+
+    async function complete(finalLabel) {
+      if (finished) return;
+      dataReady = true;
+      targetPct = 100;
+      if (finalLabel) statusLabel = finalLabel;
+
+      if (!reduced) {
+        await new Promise(resolve => {
+          const checkDone = () => {
+            const elapsed = getNow() - startTs;
+            if (elapsed >= minDuration && visualPct >= 99.6) {
+              visualPct = 100;
+              paintVisual();
+              resolve();
+            } else {
+              setTimeout(checkDone, 24);
+            }
+          };
+          checkDone();
+        });
+        await new Promise(r => setTimeout(r, 170));
+      } else {
+        visualPct = 100;
+        paintVisual();
+      }
+
+      finished = true;
+      if (rafId && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(rafId);
+      el.classList.add('is-leaving');
+      document.body.classList.add('eco-catalog-entered');
+      setTimeout(() => {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      }, reduced ? 20 : 460);
+    }
+
+    return { setProgress, complete, el };
   }
 
   /* Batch-hydrate visible Instant-Gaming buttons with real BRL prices & direct URLs */
@@ -127,7 +267,7 @@
     });
   }
 
-  async function mountKazumiHero(container, options) {
+  async function mountHeroSpotlight(container, options) {
     if (!container) return;
     const getLang = (options && options.getLang) || (() => 'pt');
     const getCatalogHref = (options && options.getCatalogHref) || ((id) => global.ECO.getCatalogHref(id));
@@ -164,15 +304,21 @@
 
     let index = 0;
     let timer = null;
+    let prevClearTimer = null;
     let firstMount = true;
     const steamCache = new Map();
     const igCache = new Map();
 
+    const slidesHtml = picks.map((p, i) => `
+      <div class="v4-slide ${i === 0 ? 'is-active is-entering' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
+        <img src="${global.ECO.escapeHtml(p.imageUrl)}" alt="${global.ECO.escapeHtml(p.cleanName)}" decoding="async" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} style="object-position:${p.objectPos || '18% center'};" onerror="ECO.handleImgError(this)">
+      </div>
+    `).join('');
+
     container.innerHTML = `
       <div class="v4-hero" id="v4HeroRoot">
         <div class="v4-stage" id="v4Stage">
-          <img class="v4-bg-prev" id="v4StagePrev" src="${global.ECO.escapeHtml(picks[0].imageUrl)}" alt="" aria-hidden="true" style="object-position:${picks[0].objectPos || '18% center'};">
-          <img class="v4-bg-art" id="v4StageImg" src="${global.ECO.escapeHtml(picks[0].imageUrl)}" alt="${global.ECO.escapeHtml(picks[0].cleanName)}" style="object-position:${picks[0].objectPos || '18% center'};">
+          <div class="v4-slides-deck" id="v4SlidesDeck">${slidesHtml}</div>
           <div class="v4-hero-chips" id="v4Chips"></div>
           <div class="v4-stage-badge" id="v4StageBadge"></div>
           <div class="v4-stage-arrows">
@@ -212,8 +358,7 @@
 
     const heroRoot = document.getElementById('v4HeroRoot');
     const stageEl = document.getElementById('v4Stage');
-    const prevImgEl = document.getElementById('v4StagePrev');
-    const imgEl = document.getElementById('v4StageImg');
+    const slideEls = Array.from(stageEl.querySelectorAll('.v4-slide'));
     const chipsEl = document.getElementById('v4Chips');
     const badgeEl = document.getElementById('v4StageBadge');
     const infoBgEl = document.getElementById('v4InfoBg');
@@ -229,34 +374,49 @@
     const prevBtn = document.getElementById('v4Prev');
     const nextBtn = document.getElementById('v4Next');
 
+    // Warm up remaining banner bitmaps in background so mobile transitions never stall decoding
+    setTimeout(() => {
+      slideEls.forEach((el, i) => {
+        if (i === 0) return;
+        const img = el.querySelector('img');
+        if (img && img.loading === 'lazy') img.loading = 'eager';
+        if (img && typeof img.decode === 'function') img.decode().catch(() => {});
+      });
+    }, 550);
+
     async function showSlide(nextIdx, dir, skipWipe) {
+      const prevIdx = index;
       index = ((nextIdx % picks.length) + picks.length) % picks.length;
       const g = picks[index];
       const t = global.ECO.i18n[getLang()] || global.ECO.i18n.pt;
       const art = g.imageUrl || 'assets/capa_padrao.jpg';
 
-      if (!skipWipe) {
-        if (prevImgEl && imgEl.src) {
-          prevImgEl.src = imgEl.src;
-          prevImgEl.style.objectPosition = imgEl.style.objectPosition || '';
+      if (!skipWipe && !firstMount && prevIdx !== index) {
+        if (prevClearTimer) clearTimeout(prevClearTimer);
+        const dirClass = dir === 'prev' ? 'dir-prev' : 'dir-next';
+        const prevEl = slideEls[prevIdx];
+        const nextEl = slideEls[index];
+
+        slideEls.forEach(el => {
+          el.classList.remove('is-prev', 'is-active', 'is-entering', 'dir-next', 'dir-prev');
+          el.setAttribute('aria-hidden', 'true');
+        });
+        if (prevEl) prevEl.classList.add('is-prev', dirClass);
+        if (nextEl) {
+          void nextEl.offsetWidth;
+          nextEl.classList.add('is-active', dirClass);
+          nextEl.setAttribute('aria-hidden', 'false');
         }
-        stageEl.classList.remove('entering', 'wiping-r', 'wiping-l');
-        void stageEl.offsetWidth;
-        if (firstMount) {
-          stageEl.classList.add('entering');
-          firstMount = false;
-        } else {
-          stageEl.classList.add(dir === 'prev' ? 'wiping-l' : 'wiping-r');
-        }
+        prevClearTimer = setTimeout(() => {
+          if (prevEl) prevEl.classList.remove('is-prev', 'dir-next', 'dir-prev');
+        }, 440);
+      } else if (firstMount) {
+        firstMount = false;
       }
 
-      imgEl.onerror = () => {
-        if (!imgEl.src.endsWith('assets/capa_padrao.jpg')) imgEl.src = 'assets/capa_padrao.jpg';
-      };
-      imgEl.src = art;
-      imgEl.style.objectPosition = g.objectPos || '';
-      imgEl.alt = g.cleanName;
-      infoBgEl.style.backgroundImage = `url("${art}")`;
+      if (infoBgEl && window.innerWidth > 1080) {
+        infoBgEl.style.backgroundImage = `url("${art}")`;
+      }
 
       prevBtn.setAttribute('aria-label', t.hero_prev || 'Jogo anterior');
       nextBtn.setAttribute('aria-label', t.hero_next || 'Próximo jogo');
@@ -364,6 +524,24 @@
       showSlide(target, target < index ? 'prev' : 'next');
       startAuto();
     }));
+
+    // Mobile horizontal swipe gesture without blocking vertical page scroll
+    let touchStartX = 0;
+    let touchStartY = 0;
+    stageEl.addEventListener('touchstart', e => {
+      if (!e.touches || !e.touches[0]) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    stageEl.addEventListener('touchend', e => {
+      if (!e.changedTouches || !e.changedTouches[0]) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+        showSlide(dx < 0 ? index + 1 : index - 1, dx < 0 ? 'next' : 'prev');
+        startAuto();
+      }
+    }, { passive: true });
 
     showSlide(0, 'next');
     startAuto();
@@ -484,8 +662,9 @@
     syncSideIndicator,
     initLangPill,
     attachFxMotion,
+    createEntrySplash,
     hydratePrices,
-    mountKazumiHero,
+    mountHeroSpotlight,
     renderSocialLinks,
     renderEditorialSourceCard,
     buildCatalogSpecsHtml

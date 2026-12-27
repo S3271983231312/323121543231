@@ -1,13 +1,13 @@
 const CONFIG = {
     sourceUrls: {
-        'byxatab': 'https://11630dd5.byxatab.pages.dev',
-        'dodi': 'https://deaa0fd3.dodi.pages.dev',
-        'ecologica': 'https://4d26c2b3.ecologica2verde.pages.dev',
-        'fitgirl': 'https://a5cc050c.ecofitgirl.pages.dev',
-        'gog': 'https://11592ee1.freepcgoggames.pages.dev',
-        'onlinefix': 'https://0288b17d.onlinefixme.pages.dev',
-        'insaneramzes': 'https://455759c5.insaneramzes.pages.dev',
-        'igruha': 'https://08142d86.igruha.pages.dev'
+        'byxatab': 'https://34a58c88.byxatab.pages.dev',
+        'dodi': 'https://891a43fd.dodi.pages.dev',
+        'ecologica': 'https://21ef3ac5.ecologica2verde.pages.dev',
+        'fitgirl': 'https://db4b12e8.ecofitgirl.pages.dev',
+        'gog': 'https://a73ccef4.freepcgoggames.pages.dev',
+        'onlinefix': 'https://3c90cb5e.onlinefixme.pages.dev',
+        'insaneramzes': 'https://cdf0ef90.insaneramzes.pages.dev',
+        'igruha': 'https://55bebdf5.igruha.pages.dev'
     },
     apiHubUrl: 'https://ecologica2verde.pages.dev',
     csvFiles: {
@@ -278,7 +278,7 @@ window.CONFIG = CONFIG;
         applyLang();
     });
 
-    ECO_V4.mountKazumiHero(document.getElementById('kazumiHeroMount'), {
+    ECO_V4.mountHeroSpotlight(document.getElementById('heroSpotlightMount'), {
         getLang: () => st.lang,
         getCatalogHref: (id) => ECO.getCatalogHref(id)
     }).then(ctrl => { heroCtrl = ctrl; });

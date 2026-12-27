@@ -681,6 +681,12 @@
           global.ECO.fetchSteamDetails(game.appId).then(det => {
             if (token !== activeToken) return;
             curSteam = det;
+            if (det && Array.isArray(det.genres) && det.genres.length && global.ECO_GENRES && global.ECO_GENRES.saveSteamDetailsGenres) {
+              const savedNew = global.ECO_GENRES.saveSteamDetailsGenres(game.appId, det.genres);
+              if (savedNew) {
+                try { window.dispatchEvent(new CustomEvent('eco:genres-updated')); } catch (_) {}
+              }
+            }
             if (!trailerActive) renderMonolito();
           });
         }
