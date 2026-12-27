@@ -1,404 +1,280 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
-    <title id="pageTitle">Ecológica Verde | Indexador de Links Públicos</title>
-    <meta name="description" id="pageDescription" content="Indexador sem fins lucrativos de link públicos com curadoria especializada">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css">
-    <link rel="icon" type="image/png" href="assets/logos/logo.png">
-    <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ecológica Verde | Indexador de Links Públicos</title>
+  <meta name="description" content="Ecológica Verde - Indexador de links públicos de catálogos, guias e utilitários">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="stylesheet" href="shared/v2-kit.css?v=12">
+  <link rel="stylesheet" href="shared/v3-motion.css?v=12">
+  <link rel="stylesheet" href="shared/v4-motion.css?v=12">
+  <style>
+    :root {
+      --bg: #0b0b0c;
+      --rail: #121215;
+      --surface: #18181c;
+      --surface-alt: #212126;
+      --border: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.36);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #ffffff;
+      --accent-ink: #0b0b0c;
+      --sk-base: rgba(255, 255, 255, 0.06);
+      --sk-shine: rgba(255, 255, 255, 0.15);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; line-height: 1.5;
+      overflow-x: clip; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+    html::-webkit-scrollbar, .rail::-webkit-scrollbar, .right-rail::-webkit-scrollbar { width: 8px; height: 8px; }
+    html::-webkit-scrollbar-track, .rail::-webkit-scrollbar-track, .right-rail::-webkit-scrollbar-track { background: transparent; }
+    html::-webkit-scrollbar-thumb, .rail::-webkit-scrollbar-thumb, .right-rail::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 999px; }
+    html::-webkit-scrollbar-thumb:hover, .rail::-webkit-scrollbar-thumb:hover, .right-rail::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.34); }
+    .num { font-variant-numeric: tabular-nums; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(18, 18, 21, 0.92); backdrop-filter: blur(18px) saturate(1.2);
+      border-bottom: 1px solid var(--border); padding: 11px 22px;
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
+    .brand-logo { width: 32px; height: 32px; flex-shrink: 0; }
+    .brand-name { font-family: 'DM Sans', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
+    .top-center { display: flex; justify-content: center; min-width: 0; }
+
+    .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 246px; min-height: calc(100vh - 65px); }
+    .rail, .right-rail {
+      position: sticky; top: 65px; height: calc(100vh - 65px); overflow-y: auto; min-width: 0;
+      padding: 18px 16px; display: flex; flex-direction: column; gap: 18px; background: var(--rail);
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.16) transparent;
+    }
+    .rail { border-right: 1px solid var(--border); }
+    .right-rail { border-left: 1px solid var(--border); }
+    .rail-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+    .about-box { font-size: 13px; color: var(--muted); line-height: 1.5; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .about-box strong { color: var(--text); font-weight: 700; }
+    .tab-cnt { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+    .rail-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--border); }
+    .copy-note { font-size: 13px; color: var(--muted); line-height: 1.4; text-align: center; }
+    .copy-note strong { display: block; color: var(--text); font-weight: 600; }
+
+    .f-group { display: flex; flex-direction: column; gap: 8px; }
+    .f-lbl { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .f-list { display: flex; flex-direction: column; gap: 4px; }
+    .f-opt {
+      width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 9px;
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 13px; cursor: pointer; text-align: left;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .f-opt:hover { background: var(--surface); color: var(--text); }
+    .f-opt.active { background: var(--surface-alt); border-color: var(--border-strong); color: var(--text); font-weight: 600; }
+    .f-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); flex-shrink: 0; }
+    .f-opt.active .f-dot { background: #ffffff; }
+    .ctrl-in { width: 100%; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 13px; outline: none; }
+    .ctrl-in:focus { border-color: rgba(255, 255, 255, 0.55); }
+    .btn-reset { width: 100%; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 13px; cursor: pointer; }
+    .btn-reset:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+
+    .stage { padding: 18px clamp(16px, 1.6vw, 22px) 56px; min-width: 0; width: 100%; }
+    .bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 4px 0 16px; }
+    .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); overflow: hidden; }
+    .seg button { border: none; background: transparent; color: var(--muted); padding: 7px 12px; font-family: inherit; font-size: 13px; cursor: pointer; }
+    .seg button.active { background: #ffffff; color: #0b0b0c; font-weight: 700; }
+    .bar-stats { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    .bar-stats strong { color: var(--text); }
+
+    .src-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    @media (min-width: 1720px) { .src-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    .src-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px; display: flex; flex-direction: column; gap: 13px;
+      transition: border-color 220ms var(--ease), transform 280ms var(--ease), box-shadow 280ms var(--ease);
+    }
+    .src-card:hover { border-color: var(--border-strong); transform: translateY(-2px); box-shadow: 0 18px 36px -18px rgba(0, 0, 0, 0.92); }
+    .src-title { font-family: 'DM Sans', sans-serif; font-size: 18px; font-weight: 700; color: var(--text); margin: 0; }
+    .src-sub-links a { color: #d4d4d8; }
+    .src-sub-links a:hover { color: #ffffff; }
+
+    .sec-head { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .sec-head h2 { font-family: 'DM Sans', sans-serif; font-size: 22px; }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; text-decoration: none; color: var(--text);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+      transition: border-color 200ms var(--ease), transform 220ms var(--ease);
+    }
+    .info-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .info-card strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .info-card small { font-size: 13px; color: var(--muted); display: block; }
+
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 236px minmax(0, 1fr); }
+      .right-rail { display: none; }
+    }
+    @media (max-width: 960px) {
+      .topbar { grid-template-columns: minmax(0, 1fr) auto; }
+      .top-center { grid-column: 1 / -1; order: 3; }
+      .v4-search-wrap { max-width: 100% !important; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .rail { position: static; height: auto; max-width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 12px; }
+      .v4-side-nav { flex-direction: row; overflow-x: auto; gap: 6px; }
+      .v4-side-ind { display: none; }
+      .v4-side-btn { width: auto; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; white-space: nowrap; }
+      .v4-side-btn.active { background: #ffffff; color: #0b0b0c; }
+      .v4-side-btn.active .tab-cnt { color: #3f3f46; }
+      .about-wrap, .about-box, .rail-foot { display: none; }
+      .stage { padding: 16px 14px 48px; }
+    }
+    @media (max-width: 680px) { .src-grid, .two-col { grid-template-columns: minmax(0, 1fr); } }
+  </style>
 </head>
 <body>
-    <div class="app-container">
-        <button class="mobile-menu-toggle" id="mobileMenuToggle">
-            <i class="fas fa-bars"></i>
-        </button>
-        <button class="mobile-filters-toggle" id="mobileFiltersToggle">
-            <i class="fas fa-sliders-h"></i>
-        </button>
+  <header class="topbar">
+    <a class="brand" href="#top" data-go-tab="catalogos">
+      <img class="brand-logo" src="assets/logos/logo.png" alt="Logo Ecológica Verde">
+      <span class="brand-name">Ecológica Verde</span>
+    </a>
 
-        <aside class="sidebar left-sidebar" id="leftSidebar">
-            <div class="sidebar-content">
-                <div class="sidebar-header">
-                    <div class="logo-section">
-                        <img src="assets/logos/logo.png" alt="Ecológica Verde Logo" class="logo-img">
-                        <div class="logo-text">
-                            <h1>Ecológica Verde</h1>
-                            <p class="tagline" data-i18n="tagline">Indexador de Links Públicos</p>
-                        </div>
-                    </div>
-                    <button class="mobile-close-sidebar" id="mobileCloseSidebar">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                
-                <nav class="sidebar-nav">
-                    <div class="nav-section">
-                        <h3 class="nav-title" data-i18n="nav_catalogs_title">Navegação</h3>
-                        <ul class="nav-list">
-                            <li class="nav-item active" data-section="sources">
-                                <a href="#" class="nav-link" data-section="sources">
-                                    <span class="nav-icon">📚</span>
-                                    <span class="nav-text" data-i18n="nav_catalogs">Catálogos</span>
-                                </a>
-                            </li>
-                            <li class="nav-item" data-section="guides">
-                                <a href="#" class="nav-link" data-section="guides">
-                                    <span class="nav-icon">📖</span>
-                                    <span class="nav-text" data-i18n="nav_guides">Guias</span>
-                                </a>
-                            </li>
-                            <li class="nav-item" data-section="utilities">
-                                <a href="#" class="nav-link" data-section="utilities">
-                                    <span class="nav-icon">🛠️</span>
-                                    <span class="nav-text" data-i18n="nav_utilities">Utilitários</span>
-                                </a>
-                            </li>
-                            <li class="nav-item" data-section="dmca">
-                                <a href="#" class="nav-link" data-section="dmca">
-                                    <span class="nav-icon">⚖️</span>
-                                    <span class="nav-text" data-i18n="nav_dmca">DMCA & Direitos Autorais</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                    
-                    <div class="nav-section">
-                        <h3 class="nav-title" data-i18n="about_title">Sobre o Projeto</h3>
-                        <div class="project-info">
-                            <p data-i18n="about_text"><strong>Ecológica Verde</strong> é um projeto sem fins lucrativos que atua como <strong>indexador de links públicos</strong>. Não hospedamos nenhum conteúdo - apenas organizamos e catalogamos os links disponíveis publicamente.</p>
-                        </div>
-                    </div>
-                </nav>
-                
-                <div class="sidebar-footer">
-                    <div class="language-selector">
-                        <button class="language-menu-btn" id="languageMenuBtn">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="m5 8 6 6"></path>
-                                <path d="m4 14 6-6 2-3"></path>
-                                <path d="M2 5h12"></path>
-                                <path d="M7 2h1"></path>
-                                <path d="m22 22-5-10-5 10"></path>
-                                <path d="M14 18h6"></path>
-                            </svg>
-                            <span id="currentLanguageLabel">Português</span>
-                        </button>
-                        <div class="language-dropdown" id="languageDropdown">
-                            <button class="language-option" data-lang="pt">
-                                <span class="lang-flag">🇧🇷</span>
-                                <span>Português</span>
-                            </button>
-                            <button class="language-option" data-lang="en">
-                                <span class="lang-flag">🇺🇸</span>
-                                <span>English</span>
-                            </button>
-                            <button class="language-option" data-lang="es">
-                                <span class="lang-flag">🇪🇸</span>
-                                <span>Español</span>
-                            </button>
-                            <button class="language-option" data-lang="ru">
-                                <span class="lang-flag">🇷🇺</span>
-                                <span>Русский</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="social-links-footer">
-                        <a href="https://x.com/oficialecoverde" class="social-link-footer" target="_blank" title="Twitter">
-                            <i class="fab fa-twitter"></i>
-                        </a>
-                        <a href="https://www.instagram.com/ecologicaverde/" class="social-link-footer" target="_blank" title="Instagram">
-                            <i class="fab fa-instagram"></i>
-                        </a>
-                        <a href="https://discord.com/invite/ZPbzpcPwFf" class="social-link-footer" target="_blank" title="Discord">
-                            <i class="fab fa-discord"></i>
-                        </a>
-                    </div>
-                    <div class="copyright">
-                        <span>© 2024–2026 Ecológica Verde</span>
-                        <span class="copyright-note" data-i18n="nonprofit">Projeto sem fins lucrativos</span>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <main class="main-content">
-            <div class="content-wrapper">
-                <section class="content-section active" id="sources-section">
-                    <div class="content-header">
-                        <h2 class="content-title" data-i18n="catalogs_title">Catálogos Disponíveis</h2>
-                        <div class="content-stats">
-                            <span class="content-stat" id="catalogStats">7 catálogos indexados</span>
-                        </div>
-                        <button class="btn-search-global" id="openSearchModalBtn">
-                            <i class="fas fa-search"></i>
-                            <span data-i18n="search_btn">Procurar Jogo nos Catálogos</span>
-                        </button>
-                    </div>
-                    
-                    <div class="sources-grid" id="sourcesGrid">
-                        <div class="loading-state">
-                            <div class="loading-spinner"></div>
-                            <p data-i18n="loading">Carregando catálogos...</p>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="guides-section">
-                    <div class="content-header">
-                        <h2 class="content-title" data-i18n="guides_title">Guias Disponíveis</h2>
-                        <div class="content-stats">
-                            <span class="content-stat" id="guidesStats">9 guias disponíveis</span>
-                        </div>
-                    </div>
-                    
-                    <div class="sources-grid" id="guidesGrid"></div>
-                </section>
-
-                <section class="content-section" id="utilities-section">
-                    <div class="content-header">
-                        <h2 class="content-title" data-i18n="utilities_title">Utilitários Disponíveis</h2>
-                        <div class="content-stats">
-                            <span class="content-stat" id="utilitiesStats">8 utilitários disponíveis</span>
-                        </div>
-                    </div>
-                    
-                    <div class="sources-grid" id="utilitiesGrid"></div>
-                </section>
-
-                <section class="content-section" id="dmca-section">
-                    <div class="content-header">
-                        <h2 class="content-title" data-i18n="dmca_title">DMCA & Direitos Autorais</h2>
-                        <div class="content-stats">
-                            <span class="content-stat" data-i18n="dmca_subtitle">Digital Millennium Copyright Act (DMCA) & Direitos Autorais</span>
-                        </div>
-                    </div>
-                    
-                    <div class="dmca-content">
-                        <div class="dmca-card">
-                            <h3><i class="fas fa-balance-scale"></i> <span data-i18n="dmca_declaration_title">Declaração Legal</span></h3>
-                            <div class="dmca-text">
-                                <p data-i18n="dmca_text_1">O projeto <strong>Ecológica Verde</strong> atua exclusivamente como um <strong>indexador de links públicos</strong>. É fundamental compreender nossa posição e responsabilidades:</p>
-                                
-                                <div class="legal-points">
-                                    <div class="legal-point">
-                                        <i class="fas fa-server"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_1_title">1. Não Hospedagem de Conteúdo</h5>
-                                            <p data-i18n="dmca_point_1_text">Não hospedamos, armazenamos ou distribuímos qualquer arquivo de jogo, software ou mídia protegida por direitos autorais. Todo o conteúdo referenciado está localizado em servidores de terceiros.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="legal-point">
-                                        <i class="fas fa-external-link-alt"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_2_title">2. Indexação de Links Públicos</h5>
-                                            <p data-i18n="dmca_point_2_text">Atuamos como um catálogo organizador de URLs publicamente disponíveis na internet. Não temos controle sobre o conteúdo hospedado nos catálogos indexados.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="legal-point">
-                                        <i class="fas fa-handshake"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_3_title">3. Sem Associação com os Catálogos</h5>
-                                            <p data-i18n="dmca_point_3_text">Não temos qualquer vínculo comercial, parceria ou afiliação com os sites e catálogos listados. O catálogo 'Ecológica Verde' é um projeto independente e sem fins lucrativos que reúne links públicos disponíveis na internet, funcionando exclusivamente como uma curadoria de referências. Cada site ou catálogo externo listado opera de forma totalmente autônoma e não possui qualquer relação comercial conosco.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="legal-point">
-                                        <i class="fas fa-shopping-cart"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_4_title">4. Suporte aos Desenvolvedores</h5>
-                                            <p data-i18n="dmca_point_4_text">Encorajamos fortemente a compra legal de jogos e suporte aos desenvolvedores. Se você gostou de um jogo, considere adquirir a versão oficial para apoiar o trabalho dos criadores.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="legal-point">
-                                        <i class="fas fa-ban"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_5_title">5. Remoção de Links (DMCA)</h5>
-                                            <p data-i18n="dmca_point_5_text">Respeitamos os direitos autorais e seguimos o Digital Millennium Copyright Act (DMCA). Proprietários de direitos podem solicitar a remoção de links específicos através do nosso canal de contato.</p>
-                                        </div>
-                                    </div>
-                                    
-                                    <div class="legal-point">
-                                        <i class="fas fa-envelope"></i>
-                                        <div>
-                                            <h5 data-i18n="dmca_point_6_title">6. Contato para Questões DMCA</h5>
-                                            <p data-i18n="dmca_point_6_text">Para solicitações de remoção de links ou questões sobre direitos autorais, entre em contato através das nossas redes sociais.</p>
-                                        </div>
-                                    </div>
-                                </div>
-                                
-                                <div class="notice-box">
-                                    <i class="fas fa-exclamation-triangle"></i>
-                                    <div>
-                                        <h5 data-i18n="dmca_notice_title">Aviso Importante</h5>
-                                        <p data-i18n="dmca_notice_text">Este projeto é mantido sem fins lucrativos e tem como objetivo facilitar o acesso a informações já disponíveis publicamente. O uso dos catálogos listados é de inteira responsabilidade do usuário final.</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-            </div>
-        </main>
-
-        <aside class="sidebar right-sidebar filters-sidebar" id="filtersSidebar">
-            <div class="sidebar-content">
-                <div class="filters-header-mobile">
-                    <h4 data-i18n="filters_title">Filtros</h4>
-                    <button class="mobile-close-filters" id="mobileCloseFilters">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="search-container">
-                    <input type="text" class="search-input" id="searchInput" placeholder="Pesquisar catálogo..." data-i18n-placeholder="search_placeholder">
-                </div>
-                
-                <div class="filters-content">
-                    <div class="filter-section">
-                        <h4 class="filter-section-title" data-i18n="filter_sort_by">Ordenar por</h4>
-                        <div class="filter-options">
-                            <button class="filter-option active" data-sort="name">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="sort_name">Nome (A-Z)</span>
-                            </button>
-                            <button class="filter-option" data-sort="status">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="sort_status">Status dos Catálogos</span>
-                            </button>
-                            <button class="filter-option" data-sort="recommended">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="sort_recommended">Mais Recomendado</span>
-                            </button>
-                            <button class="filter-option" data-sort="games">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="sort_games">Mais Jogos</span>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <h4 class="filter-section-title" data-i18n="filter_content_type">Tipo de Conteúdo</h4>
-                        <div class="filter-options">
-                            <button class="filter-option active" data-type="all">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="type_all">Todos</span>
-                            </button>
-                            <button class="filter-option" data-type="repacks">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="type_repacks">Repacks</span>
-                            </button>
-                            <button class="filter-option" data-type="gog">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="type_gog">GOG Games</span>
-                            </button>
-                            <button class="filter-option" data-type="online">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="type_online">Multiplayer Online</span>
-                            </button>
-                            <button class="filter-option" data-type="folder">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="type_folder">Game Folder</span>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="filter-section">
-                        <h4 class="filter-section-title" data-i18n="filter_status">Status dos Catálogos</h4>
-                        <div class="filter-options">
-                            <button class="filter-option active" data-status="all">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="status_all">Todos</span>
-                            </button>
-                            <button class="filter-option" data-status="trusted">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="status_trusted">Confiável</span>
-                            </button>
-                            <button class="filter-option" data-status="verified">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="status_verified">Seguro para Usar</span>
-                            </button>
-                            <button class="filter-option" data-status="risk">
-                                <span class="option-bullet"></span>
-                                <span class="option-text" data-i18n="status_risk">Com Risco</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                
-                <div class="filters-footer">
-                    <button class="reset-filters" id="resetFilters">
-                        <i class="fas fa-redo"></i>
-                        <span data-i18n="reset_filters">Limpar Filtros</span>
-                    </button>
-                </div>
-            </div>
-        </aside>
+    <div class="top-center">
+      <div class="v4-search-wrap">
+        <label class="v4-search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input type="search" id="headerSearchInput" placeholder="Pesquisar jogo... (Ex: Grand Theft Auto VI)" autocomplete="off">
+          <button type="button" class="v4-kbd" id="headerSearchBtn" title="Pesquisar em 43.686 jogos">/</button>
+        </label>
+      </div>
     </div>
 
-    <div id="gameSearchModal" class="modal-overlay" style="display: none;">
-        <div class="modal-container">
-            <div class="modal-header">
-                <h3><i class="fas fa-search"></i> <span data-i18n="modal_title">Localizar Jogo nos Catálogos</span></h3>
-                <button class="modal-close-btn" id="closeModalBtn">&times;</button>
-            </div>
-            <div class="modal-body" id="modalBody">
-                <div class="search-input-wrapper">
-                    <input type="text" id="gameSearchInput" placeholder="Digite o nome do jogo..." autocomplete="off" data-i18n-placeholder="modal_search_placeholder">
-                    <button id="searchGameBtn" class="btn-search-modal">
-                        <i class="fas fa-search"></i> <span data-i18n="modal_search_btn">Buscar</span>
-                    </button>
-                </div>
-                <div id="searchResults" class="search-results">
-                    <div class="search-placeholder">
-                        <i class="fas fa-gamepad"></i>
-                        <p data-i18n="modal_placeholder">Digite o nome de um jogo para ver em qual(is) catálogo(s) ele está</p>
-                    </div>
-                </div>
-            </div>
+    <div class="v4-lang" id="langPill" role="group" aria-label="Idioma"></div>
+  </header>
+
+  <div class="layout">
+    <aside class="rail">
+      <div>
+        <div class="rail-title" id="navTitle">Navegação</div>
+        <nav class="v4-side-nav" id="sideNav" aria-label="Navegação">
+          <span class="v4-side-ind" aria-hidden="true"></span>
+          <button type="button" class="v4-side-btn active" data-tab="catalogos"><span id="navCatalogs">Catálogos</span><span class="tab-cnt num">8</span></button>
+          <button type="button" class="v4-side-btn" data-tab="guias"><span id="navGuides">Guias</span><span class="tab-cnt num">7</span></button>
+          <button type="button" class="v4-side-btn" data-tab="utilitarios"><span id="navUtils">Utilitários</span><span class="tab-cnt num">9</span></button>
+          <button type="button" class="v4-side-btn" data-tab="dmca"><span id="navDmca">DMCA</span><span class="tab-cnt num">6</span></button>
+        </nav>
+      </div>
+
+      <div class="about-wrap">
+        <div class="rail-title" id="aboutTitle">Sobre o Projeto</div>
+        <div class="about-box">
+          <p id="aboutText"><strong>Ecológica Verde</strong> é um projeto sem fins lucrativos que atua como indexador de links públicos. Não hospedamos nenhum conteúdo - apenas organizamos e catalogamos os links disponíveis publicamente.</p>
         </div>
-    </div>
+      </div>
 
-    <div id="sourceModal" class="modal-overlay" style="display: none;">
-        <div class="modal-container modal-small">
-            <div class="modal-header">
-                <h3 id="sourceModalTitle"><i class="fas fa-info-circle"></i> <span data-i18n="source_details">Detalhes do Catálogo</span></h3>
-                <button class="modal-close-btn" id="closeSourceModalBtn">&times;</button>
-            </div>
-            <div class="modal-body" id="sourceModalBody">
-                <div class="source-details-content">
-                    <div class="detail-item">
-                        <label data-i18n="status_label">Status</label>
-                        <span id="sourceModalStatus" class="status-indicator"></span>
-                    </div>
-                    <div class="detail-item">
-                        <label data-i18n="csv_file_label">Arquivo CSV</label>
-                        <code id="sourceModalFilename"></code>
-                    </div>
-                    <div class="detail-item">
-                        <label data-i18n="recommendation_label">Recomendação</label>
-                        <div id="sourceModalStars" class="stars"></div>
-                    </div>
-                    <div class="detail-item">
-                        <label data-i18n="csv_columns_label">Colunas do CSV</label>
-                        <div id="sourceModalColumns" class="csv-columns"></div>
-                    </div>
-                </div>
-            </div>
+      <div class="rail-foot">
+        <div id="socialsMount"></div>
+        <div class="copy-note">
+          <strong>© 2024–2027 Ecológica Verde</strong>
+          <span id="nonprofitText">Projeto sem fins lucrativos</span>
         </div>
-    </div>
+      </div>
+    </aside>
 
-    <script src="languages/pt.js"></script>
-    <script src="languages/en.js"></script>
-    <script src="languages/es.js"></script>
-    <script src="languages/ru.js"></script>
-    <script src="script.js"></script>
+    <main class="stage">
+      <section class="v4-panel active" id="panel-catalogos">
+        <div id="kazumiHeroMount"></div>
+
+        <div class="bar">
+          <div class="seg" id="typeSeg">
+            <button type="button" class="active" data-type="all">Todos</button>
+            <button type="button" data-type="repacks">Repacks</button>
+            <button type="button" data-type="gog">GOG Games</button>
+            <button type="button" data-type="online">Multiplayer Online</button>
+            <button type="button" data-type="folder">Game Folder</button>
+          </div>
+          <span class="bar-stats num" id="barStats"><strong id="totalGamesStat">43.686</strong> Total de Jogos · <strong>8</strong> Catálogos Indexados</span>
+        </div>
+
+        <div class="src-grid" id="srcGrid"></div>
+      </section>
+
+      <section class="v4-panel" id="panel-guias">
+        <div class="sec-head"><h2 id="guidesTitle">Guias Disponíveis</h2></div>
+        <div class="two-col" id="guidesGrid"></div>
+      </section>
+
+      <section class="v4-panel" id="panel-utilitarios">
+        <div class="sec-head"><h2 id="utilsTitle">Utilitários Disponíveis</h2></div>
+        <div class="two-col" id="utilsGrid"></div>
+      </section>
+
+      <section class="v4-panel" id="panel-dmca">
+        <div class="sec-head"><h2 id="dmcaTitle">DMCA &amp; Direitos Autorais</h2></div>
+        <div class="two-col">
+          <div class="src-card">
+            <p id="dmcaText" style="color:var(--text);"></p>
+            <ul id="dmcaPoints" style="list-style:none;padding-left:14px;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--muted);"></ul>
+          </div>
+          <div class="src-card" style="align-self:start;">
+            <strong id="dmcaNoticeTitle" style="font-size:17px;">Aviso Importante</strong>
+            <p id="dmcaNoticeText" style="font-size:14px;color:var(--muted);"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right-rail" aria-label="Filtros">
+      <div class="f-group">
+        <span class="f-lbl" id="filterSearchLabel">Pesquisar catálogo</span>
+        <input type="search" id="srcFilterInput" class="ctrl-in" placeholder="Pesquisar catálogo..." autocomplete="off">
+      </div>
+
+      <div class="f-group">
+        <span class="f-lbl" id="filterSortLabel">Ordenar por</span>
+        <div class="f-list" id="sortList">
+          <button type="button" class="f-opt active" data-sort="recommended"><span class="f-dot"></span><span class="f-txt">Mais Recomendado</span></button>
+          <button type="button" class="f-opt" data-sort="games"><span class="f-dot"></span><span class="f-txt">Mais Jogos</span></button>
+          <button type="button" class="f-opt" data-sort="name"><span class="f-dot"></span><span class="f-txt">Nome (A-Z)</span></button>
+        </div>
+      </div>
+
+      <div class="f-group">
+        <span class="f-lbl" id="filterTypeLabel">Tipo de Conteúdo</span>
+        <div class="f-list" id="rightTypeList">
+          <button type="button" class="f-opt active" data-type="all"><span class="f-dot"></span><span class="f-txt">Todos</span></button>
+          <button type="button" class="f-opt" data-type="repacks"><span class="f-dot"></span><span class="f-txt">Repacks</span></button>
+          <button type="button" class="f-opt" data-type="gog"><span class="f-dot"></span><span class="f-txt">GOG Games</span></button>
+          <button type="button" class="f-opt" data-type="online"><span class="f-dot"></span><span class="f-txt">Multiplayer Online</span></button>
+          <button type="button" class="f-opt" data-type="folder"><span class="f-dot"></span><span class="f-txt">Game Folder</span></button>
+        </div>
+      </div>
+
+      <div class="f-group" style="margin-top:auto;">
+        <button type="button" class="btn-reset" id="resetFiltersBtn">Limpar Filtros</button>
+      </div>
+    </aside>
+  </div>
+
+  <script src="languages/pt.js?v=12"></script>
+  <script src="languages/en.js?v=12"></script>
+  <script src="languages/es.js?v=12"></script>
+  <script src="languages/ru.js?v=12"></script>
+  <script src="vendor/pako.min.js"></script>
+  <script src="shared/genre-map.js?v=12"></script>
+  <script src="shared/core.js?v=12"></script>
+  <script src="shared/app-ui.js?v=12"></script>
+  <script src="shared/v2-kit.js?v=12"></script>
+  <script src="shared/v3-kit.js?v=12"></script>
+  <script src="shared/v4-kit.js?v=12"></script>
+  <script src="script.js?v=12"></script>
 </body>
 </html>
