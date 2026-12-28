@@ -1,5 +1,3 @@
-/* Wave 2 Shared Styles: Page Transitions, Skeletons, Zero-CLS Primitives, Borderless Logo, Empty States */
-
 @view-transition {
   navigation: auto;
 }
@@ -36,7 +34,6 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* Keep body free of CSS transform so position:fixed modals lock cleanly to viewport at any scroll depth */
 body.eco-v2-body {
   animation: ecoPageEnter 200ms cubic-bezier(0.22, 1, 0.36, 1);
   transition: opacity 140ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -46,7 +43,6 @@ body.eco-v2-body.eco-leaving {
   opacity: 0.78;
 }
 
-/* Rule #2: Logo strictly borderless and unboxed */
 .brand-logo {
   display: block;
   border: none !important;
@@ -59,7 +55,6 @@ body.eco-v2-body.eco-leaving {
   flex-shrink: 0;
 }
 
-/* Shimmering skeletons */
 .eco-sk {
   border-radius: 6px;
   background: linear-gradient(
@@ -93,7 +88,6 @@ body.eco-v2-body.eco-leaving {
   border-radius: 7px;
 }
 
-/* Clean accessible Empty State */
 .eco-empty-state {
   grid-column: 1 / -1;
   padding: 56px 24px;
@@ -172,7 +166,6 @@ body.eco-v2-body.eco-leaving {
   justify-content: center;
 }
 
-/* Optimistic saved / copied feedback transitions */
 .eco-opt-btn {
   transition:
     background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),

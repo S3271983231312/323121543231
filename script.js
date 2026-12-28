@@ -1,13 +1,13 @@
 const CONFIG = {
     sourceUrls: {
-        'byxatab': 'https://2ad06710.byxatab.pages.dev',
-        'dodi': 'https://cc858be8.dodi.pages.dev',
-        'ecologica': 'https://5fdfd401.ecologica2verde.pages.dev',
-        'fitgirl': 'https://f01dd6c8.ecofitgirl.pages.dev',
-        'gog': 'https://57cf6020.freepcgoggames.pages.dev',
-        'onlinefix': 'https://61555d23.onlinefixme.pages.dev',
-        'insaneramzes': 'https://6bfaae2b.insaneramzes.pages.dev',
-        'igruha': 'https://73096b28.igruha.pages.dev'
+        'byxatab': 'https://34a58c88.byxatab.pages.dev',
+        'dodi': 'https://891a43fd.dodi.pages.dev',
+        'ecologica': 'https://21ef3ac5.ecologica2verde.pages.dev',
+        'fitgirl': 'https://db4b12e8.ecofitgirl.pages.dev',
+        'gog': 'https://a73ccef4.freepcgoggames.pages.dev',
+        'onlinefix': 'https://3c90cb5e.onlinefixme.pages.dev',
+        'insaneramzes': 'https://cdf0ef90.insaneramzes.pages.dev',
+        'igruha': 'https://55bebdf5.igruha.pages.dev'
     },
     apiHubUrl: 'https://ecologica2verde.pages.dev',
     csvFiles: {
@@ -31,14 +31,7 @@ window.CONFIG = CONFIG;
         ECO_V2.initPageTransitions();
     }
 
-    const storedLang = (function () {
-        try {
-            const v = localStorage.getItem('eco_lang');
-            return ['pt', 'en', 'es', 'ru'].includes(v) ? v : 'pt';
-        } catch (_) {
-            return 'pt';
-        }
-    })();
+    const storedLang = ECO.readStoredLang ? ECO.readStoredLang() : 'pt';
 
     const st = {
         lang: storedLang,
@@ -59,6 +52,10 @@ window.CONFIG = CONFIG;
         document.getElementById('headerSearchBtn'),
         ui.openGlobalSearch
     );
+
+    if (typeof ECO_V4 !== 'undefined' && typeof ECO_V4.createDiceControl === 'function') {
+        ECO_V4.createDiceControl(document.getElementById('ecoRandomDiceBtn'), () => ui.rollRandomGame());
+    }
 
     const socialsMount = document.getElementById('socialsMount');
     if (socialsMount) {
@@ -197,6 +194,12 @@ window.CONFIG = CONFIG;
         if (hsIn) hsIn.placeholder = t.header_search_placeholder || 'Pesquisar jogo... (Ex: Grand Theft Auto VI)';
         const hsBtn = document.getElementById('headerSearchBtn');
         if (hsBtn) hsBtn.title = t.header_search_title || 'Pesquisar nos catálogos';
+        const diceBtn = document.getElementById('ecoRandomDiceBtn');
+        if (diceBtn) {
+            const dl = t.dice_random_title || 'Jogo Aleatório';
+            diceBtn.setAttribute('aria-label', dl);
+            diceBtn.setAttribute('title', dl);
+        }
 
         setText('filterSearchLabel', t.filter_search_label || 'Pesquisar catálogo');
         const sfIn = document.getElementById('srcFilterInput');
@@ -242,6 +245,9 @@ window.CONFIG = CONFIG;
         if (heroCtrl && typeof heroCtrl.refreshLang === 'function') {
             heroCtrl.refreshLang();
         }
+        if (ui && typeof ui.refreshLocale === 'function') {
+            ui.refreshLocale();
+        }
         render(false);
     }
 
@@ -273,15 +279,14 @@ window.CONFIG = CONFIG;
     if (resetBtn) resetBtn.addEventListener('click', resetAll);
 
     ECO_V4.initLangPill(document.getElementById('langPill'), st.lang, l => {
-        st.lang = l;
-        try { localStorage.setItem('eco_lang', l); } catch (_) {}
+        st.lang = ECO.saveStoredLang ? ECO.saveStoredLang(l) : l;
         applyLang();
     });
 
-    ECO_V4.mountHeroSpotlight(document.getElementById('heroSpotlightMount'), {
+    heroCtrl = ECO_V4.mountHeroSpotlight(document.getElementById('heroSpotlightMount'), {
         getLang: () => st.lang,
         getCatalogHref: (id) => ECO.getCatalogHref(id)
-    }).then(ctrl => { heroCtrl = ctrl; });
+    });
 
     applyLang();
     ECO_V4.syncSideIndicator(document.getElementById('sideNav'));

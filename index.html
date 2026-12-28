@@ -9,11 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="shared/v2-kit.css?v=15">
-  <link rel="stylesheet" href="shared/v3-motion.css?v=15">
-  <link rel="stylesheet" href="shared/v4-motion.css?v=15">
+  <link rel="stylesheet" href="shared/v2-kit.css?v=18">
+  <link rel="stylesheet" href="shared/v3-motion.css?v=18">
+  <link rel="stylesheet" href="shared/v4-motion.css?v=18">
   <style>
-    :root {
+:root {
       --bg: #0b0b0c;
       --rail: #121215;
       --surface: #18181c;
@@ -47,7 +47,7 @@
     .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); min-width: 0; }
     .brand-logo { width: 32px; height: 32px; flex-shrink: 0; }
     .brand-name { font-family: 'DM Sans', sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; }
-    .top-center { display: flex; justify-content: center; min-width: 0; }
+    .top-center { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; }
 
     .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr) 246px; min-height: calc(100vh - 65px); }
     .rail, .right-rail {
@@ -123,8 +123,8 @@
     }
     @media (max-width: 960px) {
       .topbar { grid-template-columns: minmax(0, 1fr) auto; }
-      .top-center { grid-column: 1 / -1; order: 3; }
-      .v4-search-wrap { max-width: 100% !important; }
+      .top-center { grid-column: 1 / -1; order: 3; width: 100%; gap: 8px; }
+      .v4-search-wrap { flex: 1 1 auto; min-width: 0; max-width: 100% !important; }
       .layout { grid-template-columns: minmax(0, 1fr); }
       .rail { position: static; height: auto; max-width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 12px; }
       .v4-side-nav { flex-direction: row; overflow-x: auto; gap: 6px; }
@@ -155,6 +155,7 @@
           <button type="button" class="v4-kbd" id="headerSearchBtn" title="Pesquisar em 43.686 jogos">/</button>
         </label>
       </div>
+      <button type="button" class="eco-dice-btn" id="ecoRandomDiceBtn" aria-label="Jogo Aleatório" title="Jogo Aleatório"></button>
     </div>
 
     <div class="v4-lang" id="langPill" role="group" aria-label="Idioma"></div>
@@ -264,18 +265,18 @@
     </aside>
   </div>
 
-  <script src="languages/pt.js?v=12"></script>
-  <script src="languages/en.js?v=12"></script>
-  <script src="languages/es.js?v=12"></script>
-  <script src="languages/ru.js?v=12"></script>
+  <script src="languages/pt.js?v=18"></script>
+  <script src="languages/en.js?v=18"></script>
+  <script src="languages/es.js?v=18"></script>
+  <script src="languages/ru.js?v=18"></script>
   <script src="vendor/pako.min.js"></script>
-  <script src="shared/steam-genres-db.js?v=15"></script>
-  <script src="shared/genre-map.js?v=15"></script>
-  <script src="shared/core.js?v=15"></script>
-  <script src="shared/app-ui.js?v=15"></script>
-  <script src="shared/v2-kit.js?v=15"></script>
-  <script src="shared/v3-kit.js?v=15"></script>
-  <script src="shared/v4-kit.js?v=15"></script>
-  <script src="script.js?v=15"></script>
+  <script src="shared/steam-genres-db.js?v=18"></script>
+  <script src="shared/genre-map.js?v=18"></script>
+  <script src="shared/core.js?v=18"></script>
+  <script src="shared/app-ui.js?v=18"></script>
+  <script src="shared/v2-kit.js?v=18"></script>
+  <script src="shared/v3-kit.js?v=18"></script>
+  <script src="shared/v4-kit.js?v=18"></script>
+  <script src="script.js?v=18"></script>
 </body>
 </html>

@@ -1,4 +1,3 @@
-/* Pre-indexed Steam Store Genre Map + Dynamic Cache + Regex Fallback (10 Separated Genres) */
 (function (global) {
   const GENRE_ORDER = [
     'Ação',
@@ -159,13 +158,11 @@
       return APPID_GENRES[appId];
     }
 
-    // 1. Pre-indexed Steam Store database across all CSVs
     if (appId && global.ECO_STEAM_GENRE_DB && global.ECO_STEAM_GENRE_DB[appId]) {
       const decoded = decodeCodeString(global.ECO_STEAM_GENRE_DB[appId]);
       if (decoded.length) return decoded;
     }
 
-    // 1b. Cross-catalog Steam title match for CSV rows without AppID
     if (global.ECO_STEAM_TITLE_GENRE_DB) {
       const tKey = normTitleKey(game && game.name);
       if (tKey && global.ECO_STEAM_TITLE_GENRE_DB[tKey]) {
@@ -174,7 +171,6 @@
       }
     }
 
-    // 2. Dynamic Steam batch cache saved in localStorage
     if (appId) {
       const dyn = readDynMap();
       if (dyn[appId]) {
@@ -183,7 +179,6 @@
       }
     }
 
-    // 3. Individual card Steam details cache (supports both v2 and legacy keys)
     if (appId && typeof localStorage !== 'undefined') {
       for (const prefix of ['steam_app_v2_', 'steam_app_']) {
         try {
@@ -201,7 +196,6 @@
       }
     }
 
-    // 4. Expanded title regex heuristics for games without AppID
     const name = (game && game.name) || '';
     const matched = [];
     for (const rule of RULES) {

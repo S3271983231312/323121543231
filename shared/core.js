@@ -1,4 +1,3 @@
-/* Production Core Engine for Ecológica Verde (Site Principal + 8 Cloudflare Pages Catalogs) */
 (function (global) {
   const DEFAULT_API_HUB = 'https://ecologica2verde.pages.dev';
 
@@ -264,6 +263,7 @@
   function buildI18nMap() {
     const normalizeLangObj = (raw, fallback) => {
       const obj = Object.assign({}, fallback || {}, raw || {});
+      obj.cat_genres = Object.assign({}, (fallback && fallback.cat_genres) || {}, (raw && raw.cat_genres) || {});
       obj.dmca_points = [1, 2, 3, 4, 5, 6].map(n => ({
         title: obj[`dmca_point_${n}_title`] || (fallback && fallback.dmca_points && fallback.dmca_points[n - 1] && fallback.dmca_points[n - 1].title) || `${n}.`,
         text: obj[`dmca_point_${n}_text`] || (fallback && fallback.dmca_points && fallback.dmca_points[n - 1] && fallback.dmca_points[n - 1].text) || ''
@@ -324,11 +324,51 @@
     return String(raw).replace(/\/+$/, '');
   }
 
-  function getCatalogHref(id) {
-    if (global.CATALOG_CONFIG) {
-      return id === global.CATALOG_CONFIG.id ? '#' : (getSourceBaseUrl(id) || '#');
+  const VALID_LANGS = ['pt', 'en', 'es', 'ru'];
+
+  function readStoredLang() {
+    try {
+      const m = String((global.location && global.location.hash) || '').match(/lang=(pt|en|es|ru)\b/i);
+      if (m) {
+        const hl = m[1].toLowerCase();
+        localStorage.setItem('eco_lang', hl);
+        if (global.history && typeof global.history.replaceState === 'function') {
+          const clean = (global.location.pathname || '') + (global.location.search || '');
+          global.history.replaceState(null, '', clean);
+        }
+        return hl;
+      }
+      const v = localStorage.getItem('eco_lang');
+      return VALID_LANGS.includes(v) ? v : 'pt';
+    } catch (_) {
+      return 'pt';
     }
-    return getSourceBaseUrl(id) || '#';
+  }
+
+  function saveStoredLang(lang) {
+    const next = VALID_LANGS.includes(lang) ? lang : 'pt';
+    try {
+      localStorage.setItem('eco_lang', next);
+    } catch (_) {}
+    return next;
+  }
+
+  function withLangHash(url, lang) {
+    if (!url || url === '#') return url;
+    try {
+      if (!localStorage.getItem('eco_lang')) return url;
+    } catch (_) {
+      return url;
+    }
+    const cleanLang = VALID_LANGS.includes(lang) ? lang : 'pt';
+    return `${String(url).split('#')[0]}#lang=${cleanLang}`;
+  }
+
+  function getCatalogHref(id) {
+    const raw = (global.CATALOG_CONFIG && id === global.CATALOG_CONFIG.id)
+      ? '#'
+      : (getSourceBaseUrl(id) || '#');
+    return withLangHash(raw, readStoredLang());
   }
 
   function getApiBase() {
@@ -399,7 +439,6 @@
     return str;
   }
 
-  /* Hybrid Header Detection + Per-Catalog Exact Column Fallback */
   function detectColumnsHybrid(firstLine, source) {
     const fallback = (source && source.catalogColumns)
       ? Object.assign({ name: -1, version: -1, build: -1, size: -1, url: -1, date: -1, appId: -1, imageUrl: -1, password: -1, servers: -1 }, source.catalogColumns)
@@ -491,10 +530,13 @@
     return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
   }
 
-  function formatSizeTotal(gb) {
-    if (!gb || gb <= 0) return 'Indisponível';
-    if (gb >= 1024) return (gb / 1024).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TB';
-    return gb.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' GB';
+  function formatSizeTotal(gb, lang) {
+    const t = I18N && I18N[lang || 'pt'];
+    const unavail = (t && t.cat_spec_unavailable) || 'Indisponível';
+    if (!gb || gb <= 0) return unavail;
+    const loc = lang === 'en' ? 'en-US' : lang === 'es' ? 'es-ES' : lang === 'ru' ? 'ru-RU' : 'pt-BR';
+    if (gb >= 1024) return (gb / 1024).toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' TB';
+    return gb.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' GB';
   }
 
   async function gunzipBuffer(arrayBuffer) {
@@ -833,12 +875,21 @@
     let t = normalizeHomoglyphs(raw);
     t = t.replace(/\[[^\]]*\]/g, ' ');
     t = t.replace(/\((GOG|Repack|Setup|Portable|FitGirl|DODI|ByXATAB|OnlineFix|Online-Fix|SteamRip|HotFix|MULTi\d+|Rus|Eng|\+?Unrated|20\d{2}|build\s*\d+)[^)]*\)/gi, ' ');
+    t = t.replace(/\s+/g, ' ').trim();
     t = t.replace(/\+\s*(\d+\s*)?(DLCs?|All DLCs?|Bonus(\s+OSTs?)?|OSTs?|MULTi\d+|Windows\s*\d*\s*Fix|Fix|Update).*$/i, ' ');
     t = t.replace(/\/\s*v?\d+(?:\.\d+)+(?:[a-z0-9._-]*)?.*$/i, ' ');
     t = t.replace(/\/\s*(patches|патчи|только|hotfix|dlc|update).*$/i, ' ');
     t = t.replace(/\s+-\s+(patches|патчи|только|hotfix|dlc|update|campaign only|multilanguage).*$/i, ' ');
     t = t.replace(/[-–—]\s*(Campaign Only|Dilogy HotFix|HotFix)\s*$/i, ' ');
     t = t.replace(/\bv\d+(?:\.\d+)+(?:_[a-z]+)?(?:_)?\b.*$/i, ' ');
+    t = t.replace(/\s+(?:\+\s*)?(?:ver\.?|version|build|rev\.?|update)\s*[:.]?\s*v?\d+(?:[.\-_]\d+)*[a-z0-9._\-]*$/i, ' ');
+    t = t.replace(/\s+b\d{5,8}$/i, ' ');
+    t = t.replace(/\s+(?:\+\s*)?v?\d+\.\d+\.\d+(?:\.\d+)*(?:[a-z]\d*)?(?:-[a-z0-9._]+)?(?:\s+hotfix|\s+fix)?$/i, ' ');
+    t = t.replace(/\s+(?:\+\s*)?v?[2-9]\.\d+[a-z]\d*(?:-[a-z0-9._]+)?$/i, ' ');
+    if (!/\bghost\s+1\.0\b/i.test(t)) {
+      t = t.replace(/\s+(?:\+\s*)?v?1\.\d+(?:[a-z]\d*)?(?:-[a-z0-9._]+)?(?:\s+hotfix|\s+fix)?$/i, ' ');
+    }
+    t = t.replace(/\s+(?:HotFix|RePack|Repack)$/i, ' ');
     t = t.replace(/(?:_gog|_steam|_portable|_repack|_)+$/i, ' ');
     t = t.replace(/\)\s*$/g, '');
     return t.replace(/\s+/g, ' ').replace(/[:\-–—,\s]+$/g, '').trim();
@@ -1035,51 +1086,94 @@
   }
 
   const FIXED_BANNER_GAMES = [
-    { appId: '3764200', cleanName: 'Resident Evil Requiem', matchTerm: 'resident evil requiem', imageUrl: 'assets/banner/resident-evil-requiem.webp', objectPos: '10% 34%', primaryGenre: 'Terror', preferredSources: ['ecologica', 'byxatab', 'igruha', 'fitgirl', 'dodi'] },
-    { appId: '3669870', cleanName: 'Control Resonant', matchTerm: 'control resonant', imageUrl: 'assets/banner/control-resonant.jpg', objectPos: '16% 28%', primaryGenre: 'Ação', preferredSources: ['ecologica', 'byxatab', 'igruha', 'fitgirl', 'dodi', 'gog'] },
-    { appId: '4115450', cleanName: 'Phantom Blade Zero', matchTerm: 'phantom blade zero', imageUrl: 'assets/banner/phantom-blade-zero.avif', primaryGenre: 'Ação', preferredSources: ['ecologica', 'fitgirl', 'dodi', 'byxatab', 'igruha'] },
-    { appId: '3321460', cleanName: 'Crimson Desert', matchTerm: 'crimson desert', imageUrl: 'assets/banner/crimson-desert.jpg', primaryGenre: 'Aventura', preferredSources: ['ecologica', 'byxatab', 'igruha', 'dodi', 'insaneramzes'] },
-    { appId: '3751260', cleanName: 'The Blood of Dawnwalker', matchTerm: 'blood of dawnwalker', imageUrl: 'assets/banner/blood-of-dawnwalker.avif', primaryGenre: 'RPG', preferredSources: ['ecologica', 'byxatab', 'gog', 'igruha', 'dodi'] }
+    { appId: '3764200', cleanName: 'Resident Evil Requiem', matchTerm: 'resident evil requiem', imageUrl: 'assets/banner/resident-evil-requiem.webp', objectPos: '10% 34%', primaryGenre: 'Terror', genres: ['Terror', 'Ação', 'Sobrevivência'], preferredSources: ['ecologica', 'byxatab', 'igruha', 'fitgirl', 'dodi'] },
+    { appId: '3669870', cleanName: 'Control Resonant', matchTerm: 'control resonant', imageUrl: 'assets/banner/control-resonant.jpg', objectPos: '16% 28%', primaryGenre: 'Ação', genres: ['Ação', 'Aventura', 'Ficção'], preferredSources: ['ecologica', 'byxatab', 'igruha', 'fitgirl', 'dodi', 'gog'] },
+    { appId: '4115450', cleanName: 'Phantom Blade Zero', matchTerm: 'phantom blade zero', imageUrl: 'assets/banner/phantom-blade-zero.avif', primaryGenre: 'Ação', genres: ['Ação', 'RPG', 'Aventura'], preferredSources: ['ecologica', 'fitgirl', 'dodi', 'byxatab', 'igruha'] },
+    { appId: '3321460', cleanName: 'Crimson Desert', matchTerm: 'crimson desert', imageUrl: 'assets/banner/crimson-desert.jpg', primaryGenre: 'Aventura', genres: ['Aventura', 'Ação', 'RPG'], preferredSources: ['ecologica', 'byxatab', 'igruha', 'dodi', 'insaneramzes'] },
+    { appId: '3751260', cleanName: 'The Blood of Dawnwalker', matchTerm: 'blood of dawnwalker', imageUrl: 'assets/banner/blood-of-dawnwalker.avif', primaryGenre: 'RPG', genres: ['RPG', 'Ação', 'Fantasia'], preferredSources: ['ecologica', 'byxatab', 'gog', 'igruha', 'dodi'] }
   ];
+
+  function mapSpotlightEntry(spec, ecoCat) {
+    let matched = null;
+    let matchedSource = SOURCES.find(s => s.id === spec.preferredSources[0]) || SOURCES[0];
+
+    if (ecoCat && ecoCat.games) {
+      matched = ecoCat.games.find(g => {
+        const clean = cleanGameTitle(g.name).toLowerCase();
+        return (String(g.appId || '').trim() === spec.appId && !/nightreign/i.test(g.name)) ||
+          clean === spec.matchTerm ||
+          (clean.includes(spec.matchTerm) && !/nightreign/i.test(clean));
+      });
+      if (matched) matchedSource = ecoCat.source;
+    }
+
+    const fallbackUrl = getCatalogHref(matchedSource.id) || getSourceBaseUrl(matchedSource.id) || '#';
+    return {
+      appId: spec.appId,
+      cleanName: spec.cleanName,
+      name: (matched && matched.name) || spec.cleanName,
+      primaryGenre: spec.primaryGenre,
+      genres: spec.genres || [spec.primaryGenre],
+      imageUrl: spec.imageUrl,
+      objectPos: spec.objectPos || '',
+      magnetUri: (matched && (matched.magnetUri || matched.url)) || fallbackUrl,
+      url: (matched && (matched.url || matched.magnetUri)) || fallbackUrl,
+      version: (matched && matched.version) || 'Release',
+      size: (matched && matched.size) || 'N/A',
+      sourceId: matchedSource.id,
+      sourceName: matchedSource.name,
+      hasLiveMagnet: Boolean(matched && (matched.url || matched.magnetUri)),
+      instantGamingUrl: getInstantGamingUrl(spec.cleanName),
+      steamUrl: getSteamUrl({ appId: spec.appId, name: spec.cleanName })
+    };
+  }
+
+  function getSpotlightGamesSync() {
+    const cachedEco = _csvCache.get('ecologica') || null;
+    return FIXED_BANNER_GAMES.map(spec => mapSpotlightEntry(spec, cachedEco));
+  }
 
   async function pickSpotlightGames() {
     let ecoCat = null;
     try {
       ecoCat = await loadCatalog('ecologica');
     } catch (_) {}
+    return FIXED_BANNER_GAMES.map(spec => mapSpotlightEntry(spec, ecoCat));
+  }
 
-    return FIXED_BANNER_GAMES.map(spec => {
-      let matched = null;
-      let matchedSource = SOURCES.find(s => s.id === spec.preferredSources[0]) || SOURCES[0];
+  async function pickRandomGame(excludeKey) {
+    const poolSources = SOURCES.slice();
+    for (let i = poolSources.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = poolSources[i];
+      poolSources[i] = poolSources[j];
+      poolSources[j] = tmp;
+    }
 
-      if (ecoCat && ecoCat.games) {
-        matched = ecoCat.games.find(g => {
-          const clean = cleanGameTitle(g.name).toLowerCase();
-          return (String(g.appId || '').trim() === spec.appId && !/nightreign/i.test(g.name)) ||
-            clean === spec.matchTerm ||
-            (clean.includes(spec.matchTerm) && !/nightreign/i.test(clean));
-        });
-        if (matched) matchedSource = ecoCat.source;
-      }
+    for (const src of poolSources) {
+      try {
+        const data = await loadCatalog(src.id);
+        const list = (data && data.games) || [];
+        if (!list.length) continue;
 
-      return {
-        appId: spec.appId,
-        cleanName: spec.cleanName,
-        name: (matched && matched.name) || spec.cleanName,
-        primaryGenre: spec.primaryGenre,
-        genres: [spec.primaryGenre],
-        imageUrl: spec.imageUrl,
-        objectPos: spec.objectPos || '',
-        magnetUri: (matched && (matched.magnetUri || matched.url)) || getSourceBaseUrl(matchedSource.id) || '#',
-        url: (matched && (matched.url || matched.magnetUri)) || getSourceBaseUrl(matchedSource.id) || '#',
-        version: (matched && matched.version) || 'Release',
-        size: (matched && matched.size) || 'N/A',
-        sourceId: matchedSource.id,
-        sourceName: matchedSource.name,
-        instantGamingUrl: getInstantGamingUrl(spec.cleanName),
-        steamUrl: getSteamUrl({ appId: spec.appId, name: spec.cleanName })
-      };
-    });
+        let chosen = list[Math.floor(Math.random() * list.length)];
+        if (excludeKey && list.length > 1) {
+          for (let tries = 0; tries < 5; tries++) {
+            const candidate = list[Math.floor(Math.random() * list.length)];
+            const key = `${src.id}::${candidate.idx}::${candidate.name}`;
+            if (key !== excludeKey) {
+              chosen = candidate;
+              break;
+            }
+          }
+        }
+        return {
+          game: Object.assign({}, chosen, { sourceId: src.id, sourceName: src.name }),
+          source: src
+        };
+      } catch (_) {}
+    }
+    return null;
   }
 
   const I18N = buildI18nMap();
@@ -1093,9 +1187,13 @@
     totalGamesAllCatalogs: SOURCES.reduce((s, x) => s + x.gameCount, 0),
     getSourceBaseUrl,
     getCatalogHref,
+    readStoredLang,
+    saveStoredLang,
+    withLangHash,
     getApiBase,
     refreshGameCounts,
     loadCatalog,
+    formatSizeTotal,
     searchAllCatalogs,
     fetchSteamDetails,
     fetchInstantGamingPrice,
@@ -1108,7 +1206,9 @@
     getInstantGamingUrl,
     getBuyUrl,
     getSteamUrl,
+    getSpotlightGamesSync,
     pickSpotlightGames,
+    pickRandomGame,
     translateProCon,
     escapeHtml,
     handleImgError,

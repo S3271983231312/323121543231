@@ -1,4 +1,3 @@
-/* Série V4 Motion Kit: Full-Height Bento Spotlight (5 Fixed Banner Games), Official IG Logo SVG, Real IG BRL Price Hydration, New Cursor FX */
 (function (global) {
   let _v4IgSeq = 0;
   function getIgSvg() {
@@ -104,35 +103,42 @@
     }
   }
 
-  /* Entry Splash Screen (>= 2s continuous 60fps fill to 100% + logo forward push) */
   function createEntrySplash(options) {
     const opts = options || {};
-    const catalogLabel = opts.catalogName || 'Catálogo';
+    const t = (global.ECO.i18n && global.ECO.i18n[opts.lang || 'pt']) || (global.ECO.i18n && global.ECO.i18n.pt) || {};
+    const catalogLabel = opts.catalogName || t.cat_catalog_lbl || 'Catálogo';
+    const initLabel = t.cat_splash_init || 'Iniciando catálogo';
     const reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     const minDuration = reduced ? 0 : Math.max(2000, Number(opts.minDurationMs) || 2100);
 
-    const old = document.getElementById('ecoEntrySplash');
-    if (old) old.remove();
-
-    const el = document.createElement('div');
-    el.id = 'ecoEntrySplash';
-    el.className = 'eco-splash';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
-    el.innerHTML = `
-      <div class="eco-splash-inner">
-        <div class="eco-splash-logo-wrap">
-          <img class="eco-splash-logo" src="assets/logos/logo.png" alt="Ecológica Verde">
+    let el = document.getElementById('ecoEntrySplash');
+    const subExisting = el ? el.querySelector('#ecoSplashSub') : null;
+    if (el && subExisting) {
+      subExisting.textContent = catalogLabel;
+      el.style.removeProperty('display');
+      el.classList.remove('is-leaving');
+    } else {
+      if (el) el.remove();
+      el = document.createElement('div');
+      el.id = 'ecoEntrySplash';
+      el.className = 'eco-splash';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      el.innerHTML = `
+        <div class="eco-splash-inner">
+          <div class="eco-splash-logo-wrap">
+            <img class="eco-splash-logo" src="assets/logos/logo.png" alt="Ecológica Verde">
+          </div>
+          <div class="eco-splash-brand">ECOLÓGICA VERDE</div>
+          <div class="eco-splash-sub" id="ecoSplashSub">${global.ECO.escapeHtml(catalogLabel)}</div>
+          <div class="eco-splash-track" aria-hidden="true">
+            <div class="eco-splash-fill" id="ecoSplashFill"></div>
+          </div>
+          <div class="eco-splash-status num" id="ecoSplashStatus">${global.ECO.escapeHtml(initLabel)} · 6%</div>
         </div>
-        <div class="eco-splash-brand">ECOLÓGICA VERDE</div>
-        <div class="eco-splash-sub" id="ecoSplashSub">${global.ECO.escapeHtml(catalogLabel)}</div>
-        <div class="eco-splash-track" aria-hidden="true">
-          <div class="eco-splash-fill" id="ecoSplashFill"></div>
-        </div>
-        <div class="eco-splash-status num" id="ecoSplashStatus">Iniciando catálogo · 6%</div>
-      </div>
-    `;
-    document.body.appendChild(el);
+      `;
+      document.body.appendChild(el);
+    }
 
     const startTs = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     const getNow = () => (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
@@ -142,7 +148,7 @@
 
     let visualPct = 6;
     let targetPct = 14;
-    let statusLabel = 'Iniciando catálogo';
+    let statusLabel = initLabel;
     let dataReady = false;
     let finished = false;
     let rafId = null;
@@ -226,7 +232,6 @@
     return { setProgress, complete, el };
   }
 
-  /* Batch-hydrate visible Instant-Gaming buttons with real BRL prices & direct URLs */
   function hydratePrices(root) {
     if (!global.ECO.fetchInstantGamingPrice) return;
     const scope = root || document;
@@ -256,36 +261,11 @@
     });
   }
 
-  async function mountHeroSpotlight(container, options) {
-    if (!container) return;
+  function mountHeroSpotlight(container, options) {
+    if (!container) return null;
     const getLang = (options && options.getLang) || (() => 'pt');
     const getCatalogHref = (options && options.getCatalogHref) || ((id) => global.ECO.getCatalogHref(id));
-    const t0 = global.ECO.i18n[getLang()] || global.ECO.i18n.pt;
-
-    container.innerHTML = `
-      <div class="v4-hero" aria-busy="true">
-        <div class="v4-stage">
-          <img class="v4-bg-art" src="assets/banner/resident-evil-requiem.webp" alt="Resident Evil Requiem" style="object-position:10% 34%;">
-          <div class="v4-stage-badge">${global.ECO.escapeHtml(t0.hero_featured || 'Em destaque')} · Resident Evil Requiem</div>
-        </div>
-        <aside class="v4-side">
-          <div class="v4-info">
-            <div class="v4-info-in">
-              <h2 class="v4-info-title">Resident Evil Requiem</h2>
-              <div class="v4-info-tags">Ação · Aventura</div>
-              <p class="v4-info-syn">${global.ECO.escapeHtml(t0.hero_loading || 'Carregando sinopse e estúdio da Steam...')}</p>
-              <div style="display:flex;gap:8px;margin-top:auto;">
-                <div class="eco-sk eco-sk-btn" style="flex:1;"></div>
-                <div class="eco-sk eco-sk-btn" style="width:120px;"></div>
-              </div>
-            </div>
-          </div>
-        </aside>
-        <div class="v4-dots"><button type="button" class="on"></button><button type="button"></button><button type="button"></button><button type="button"></button><button type="button"></button></div>
-      </div>
-    `;
-
-    const picks = await global.ECO.pickSpotlightGames();
+    const picks = global.ECO.getSpotlightGamesSync ? global.ECO.getSpotlightGamesSync() : [];
     if (!picks.length) {
       container.innerHTML = '';
       return null;
@@ -299,8 +279,8 @@
     const igCache = new Map();
 
     const slidesHtml = picks.map((p, i) => `
-      <div class="v4-slide ${i === 0 ? 'is-active is-entering' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
-        <img src="${global.ECO.escapeHtml(p.imageUrl)}" alt="${global.ECO.escapeHtml(p.cleanName)}" decoding="async" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} style="object-position:${p.objectPos || '18% center'};" onerror="ECO.handleImgError(this)">
+      <div class="v4-slide ${i === 0 ? 'is-active' : ''}" data-slide="${i}" aria-hidden="${i === 0 ? 'false' : 'true'}">
+        <img src="${global.ECO.escapeHtml(p.imageUrl)}" alt="${global.ECO.escapeHtml(p.cleanName)}" decoding="${i === 0 ? 'sync' : 'async'}" ${i === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="eager"'} style="object-position:${p.objectPos || '18% center'};" onerror="ECO.handleImgError(this)">
       </div>
     `).join('');
 
@@ -363,7 +343,6 @@
     const prevBtn = document.getElementById('v4Prev');
     const nextBtn = document.getElementById('v4Next');
 
-    // Warm up remaining banner bitmaps in background so mobile transitions never stall decoding
     setTimeout(() => {
       slideEls.forEach((el, i) => {
         if (i === 0) return;
@@ -516,7 +495,6 @@
       startAuto();
     }));
 
-    // Mobile horizontal swipe gesture without blocking vertical page scroll
     let touchStartX = 0;
     let touchStartY = 0;
     stageEl.addEventListener('touchstart', e => {
@@ -534,12 +512,258 @@
       }
     }, { passive: true });
 
-    showSlide(0, 'next');
+    showSlide(0, 'next', true);
     startAuto();
+
+    setTimeout(() => {
+      if (global.ECO.pickSpotlightGames) {
+        global.ECO.pickSpotlightGames().then(livePicks => {
+          if (!Array.isArray(livePicks)) return;
+          livePicks.forEach((lp, i) => {
+            if (!picks[i]) return;
+            Object.assign(picks[i], {
+              url: lp.url,
+              magnetUri: lp.magnetUri,
+              name: lp.name,
+              sourceId: lp.sourceId,
+              sourceName: lp.sourceName,
+              version: lp.version,
+              size: lp.size,
+              hasLiveMagnet: lp.hasLiveMagnet
+            });
+          });
+          const cur = picks[index];
+          if (cur && buyEl && document.body.contains(buyEl)) {
+            buyEl.href = (global.ECO.getBuyUrl
+              ? global.ECO.getBuyUrl(cur.url || cur.magnetUri)
+              : (cur.url || cur.magnetUri)) || '#';
+            if (badgeEl) badgeEl.textContent = `${cur.sourceName} · ${cur.primaryGenre}`;
+          }
+        }).catch(() => {});
+      }
+
+      picks.forEach(p => {
+        if (!steamCache.has(p.appId) && global.ECO.fetchSteamDetails) {
+          global.ECO.fetchSteamDetails(p.appId).then(det => {
+            steamCache.set(p.appId, det);
+            if (picks[index] === p) showSlide(index, 'next', true);
+          }).catch(() => {});
+        }
+        if (!igCache.has(p.cleanName) && global.ECO.fetchInstantGamingPrice) {
+          global.ECO.fetchInstantGamingPrice(p.cleanName).then(ig => {
+            igCache.set(p.cleanName, ig);
+            if (picks[index] === p) showSlide(index, 'next', true);
+          }).catch(() => {});
+        }
+      });
+    }, 60);
 
     return {
       refreshLang: () => showSlide(index, 'next', true)
     };
+  }
+
+  let _diceGradInjected = false;
+  function ensureDiceGradientDefs() {
+    if (_diceGradInjected || typeof document === 'undefined') return;
+    if (document.getElementById('ecoDiceSharedDefs')) {
+      _diceGradInjected = true;
+      return;
+    }
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.id = 'ecoDiceSharedDefs';
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;';
+    svg.innerHTML = `<defs><radialGradient id="eco-dice-pip-grad" cx="0.38" cy="0.32" r="0.75"><stop offset="0" stop-color="#000" stop-opacity="0.22"></stop><stop offset="0.6" stop-color="#000" stop-opacity="0.04"></stop><stop offset="1" stop-color="#fff" stop-opacity="0.38"></stop></radialGradient></defs>`;
+    document.body.appendChild(svg);
+    _diceGradInjected = true;
+  }
+
+  function createDiceControl(btn, onRoll) {
+    if (!btn) return null;
+    ensureDiceGradientDefs();
+
+    const FACES = {
+      1: [0, 0],
+      2: [-90, 0],
+      3: [0, -90],
+      4: [0, 90],
+      5: [90, 0],
+      6: [0, 180]
+    };
+
+    btn.innerHTML = `
+      <span class="eco-dice-scene" aria-hidden="true">
+        <span class="eco-dice-shadow"></span>
+        <span class="eco-dice-cube">
+          <span class="eco-dice-core eco-dice-core--1"></span>
+          <span class="eco-dice-core eco-dice-core--2"></span>
+          <span class="eco-dice-core eco-dice-core--3"></span>
+          <span class="eco-dice-core eco-dice-core--4"></span>
+          <span class="eco-dice-core eco-dice-core--5"></span>
+          <span class="eco-dice-core eco-dice-core--6"></span>
+          <span class="eco-dice-core eco-dice-core--ax1"></span>
+          <span class="eco-dice-core eco-dice-core--ax2"></span>
+          <span class="eco-dice-face eco-dice-face--1">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="2.4"></circle>
+              <circle class="eco-dice-pip-shade" cx="12" cy="12" r="2.4"></circle>
+            </svg>
+          </span>
+          <span class="eco-dice-face eco-dice-face--2">
+            <svg viewBox="0 0 24 24">
+              <circle cx="8" cy="8" r="2"></circle><circle cx="16" cy="16" r="2"></circle>
+              <circle class="eco-dice-pip-shade" cx="8" cy="8" r="2"></circle><circle class="eco-dice-pip-shade" cx="16" cy="16" r="2"></circle>
+            </svg>
+          </span>
+          <span class="eco-dice-face eco-dice-face--3">
+            <svg viewBox="0 0 24 24">
+              <circle cx="7" cy="7" r="1.9"></circle><circle cx="12" cy="12" r="1.9"></circle><circle cx="17" cy="17" r="1.9"></circle>
+              <circle class="eco-dice-pip-shade" cx="7" cy="7" r="1.9"></circle><circle class="eco-dice-pip-shade" cx="12" cy="12" r="1.9"></circle><circle class="eco-dice-pip-shade" cx="17" cy="17" r="1.9"></circle>
+            </svg>
+          </span>
+          <span class="eco-dice-face eco-dice-face--4">
+            <svg viewBox="0 0 24 24">
+              <circle cx="8" cy="8" r="1.9"></circle><circle cx="16" cy="8" r="1.9"></circle><circle cx="8" cy="16" r="1.9"></circle><circle cx="16" cy="16" r="1.9"></circle>
+              <circle class="eco-dice-pip-shade" cx="8" cy="8" r="1.9"></circle><circle class="eco-dice-pip-shade" cx="16" cy="8" r="1.9"></circle><circle class="eco-dice-pip-shade" cx="8" cy="16" r="1.9"></circle><circle class="eco-dice-pip-shade" cx="16" cy="16" r="1.9"></circle>
+            </svg>
+          </span>
+          <span class="eco-dice-face eco-dice-face--5">
+            <svg viewBox="0 0 24 24">
+              <circle cx="8" cy="8" r="1.7"></circle><circle cx="16" cy="8" r="1.7"></circle><circle cx="12" cy="12" r="1.7"></circle><circle cx="8" cy="16" r="1.7"></circle><circle cx="16" cy="16" r="1.7"></circle>
+              <circle class="eco-dice-pip-shade" cx="8" cy="8" r="1.7"></circle><circle class="eco-dice-pip-shade" cx="16" cy="8" r="1.7"></circle><circle class="eco-dice-pip-shade" cx="12" cy="12" r="1.7"></circle><circle class="eco-dice-pip-shade" cx="8" cy="16" r="1.7"></circle><circle class="eco-dice-pip-shade" cx="16" cy="16" r="1.7"></circle>
+            </svg>
+          </span>
+          <span class="eco-dice-face eco-dice-face--6">
+            <svg viewBox="0 0 24 24">
+              <circle cx="8" cy="7" r="1.6"></circle><circle cx="8" cy="12" r="1.6"></circle><circle cx="8" cy="17" r="1.6"></circle>
+              <circle cx="16" cy="7" r="1.6"></circle><circle cx="16" cy="12" r="1.6"></circle><circle cx="16" cy="17" r="1.6"></circle>
+              <circle class="eco-dice-pip-shade" cx="8" cy="7" r="1.6"></circle><circle class="eco-dice-pip-shade" cx="8" cy="12" r="1.6"></circle><circle class="eco-dice-pip-shade" cx="8" cy="17" r="1.6"></circle>
+              <circle class="eco-dice-pip-shade" cx="16" cy="7" r="1.6"></circle><circle class="eco-dice-pip-shade" cx="16" cy="12" r="1.6"></circle><circle class="eco-dice-pip-shade" cx="16" cy="17" r="1.6"></circle>
+            </svg>
+          </span>
+        </span>
+      </span>
+    `;
+
+    const sceneEl = btn.querySelector('.eco-dice-scene');
+    let face = Math.floor(Math.random() * 6) + 1;
+    let prev = face;
+    let spin = 0;
+    let rolling = false;
+    let tossing = false;
+    let landing = false;
+    let lastTossTs = 0;
+    let animClearTimer = null;
+
+    function syncFaceVars() {
+      const [fx, fy] = FACES[face] || FACES[1];
+      const [px, py] = FACES[prev] || FACES[1];
+      btn.style.setProperty('--face-x', `${fx}deg`);
+      btn.style.setProperty('--face-y', `${fy}deg`);
+      btn.style.setProperty('--prev-x', `${px}deg`);
+      btn.style.setProperty('--prev-y', `${py}deg`);
+    }
+
+    function pickNextFace() {
+      prev = face;
+      let next = Math.floor(Math.random() * 6) + 1;
+      if (next === face) next = (face % 6) + 1;
+      face = next;
+      const sx = Math.random() < 0.5 ? -1 : 1;
+      const sy = Math.random() < 0.5 ? -1 : 1;
+      const tx = (Math.random() < 0.5 ? 360 : 720) * sx;
+      const ty = (Math.random() < 0.5 ? 360 : 720) * sy;
+      btn.style.setProperty('--turns-x', `${tx}deg`);
+      btn.style.setProperty('--turns-y', `${ty}deg`);
+      syncFaceVars();
+    }
+
+    syncFaceVars();
+
+    if (sceneEl) {
+      sceneEl.addEventListener('animationend', e => {
+        if (e.target !== sceneEl) return;
+        tossing = false;
+        landing = false;
+        if (!rolling) {
+          btn.classList.remove('is-landing', 'is-toss-a', 'is-toss-b');
+        }
+      });
+    }
+
+    if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      btn.addEventListener('pointermove', e => {
+        if (rolling || tossing || landing) return;
+        const r = btn.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+        const ny = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+        btn.style.setProperty('--tilt-x', `${(nx * 5).toFixed(2)}deg`);
+        btn.style.setProperty('--tilt-y', `${(ny * 5).toFixed(2)}deg`);
+      });
+
+      btn.addEventListener('pointerleave', () => {
+        btn.style.setProperty('--tilt-x', '0deg');
+        btn.style.setProperty('--tilt-y', '0deg');
+      });
+
+      btn.addEventListener('mouseenter', () => {
+        const now = Date.now();
+        if (rolling || tossing || now - lastTossTs < 450) return;
+        lastTossTs = now;
+        tossing = true;
+        landing = false;
+        spin++;
+        pickNextFace();
+        btn.classList.remove('is-landing', 'is-toss-a', 'is-toss-b');
+        void btn.offsetWidth;
+        btn.classList.add(spin % 2 === 1 ? 'is-toss-a' : 'is-toss-b');
+        clearTimeout(animClearTimer);
+        animClearTimer = setTimeout(() => {
+          tossing = false;
+          if (!rolling) btn.classList.remove('is-toss-a', 'is-toss-b');
+        }, 820);
+      });
+    }
+
+    function startRolling() {
+      clearTimeout(animClearTimer);
+      rolling = true;
+      tossing = false;
+      landing = false;
+      prev = face;
+      syncFaceVars();
+      btn.setAttribute('aria-busy', 'true');
+      btn.classList.remove('is-landing', 'is-toss-a', 'is-toss-b');
+      btn.classList.add('is-rolling');
+    }
+
+    function stopRolling() {
+      rolling = false;
+      landing = true;
+      spin++;
+      pickNextFace();
+      btn.removeAttribute('aria-busy');
+      btn.classList.remove('is-rolling', 'is-toss-a', 'is-toss-b');
+      void btn.offsetWidth;
+      btn.classList.add('is-landing');
+      clearTimeout(animClearTimer);
+      animClearTimer = setTimeout(() => {
+        landing = false;
+        btn.classList.remove('is-landing');
+      }, 680);
+    }
+
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      if (rolling) return;
+      startRolling();
+      Promise.resolve(onRoll && onRoll({ startRolling, stopRolling })).finally(() => {
+        stopRolling();
+      });
+    });
+
+    return { startRolling, stopRolling, button: btn };
   }
 
   function getSocialSvg(id) {
@@ -561,7 +785,6 @@
     return `<div class="v4-socials">${items.map(s => `<a class="v4-soc-btn" href="${global.ECO.escapeHtml(s.url)}" target="_blank" rel="noopener" title="${global.ECO.escapeHtml(s.label)}" aria-label="${global.ECO.escapeHtml(s.label)}">${getSocialSvg(s.id)}</a>`).join('')}</div>`;
   }
 
-  /* Grafite Fosco + Placa Técnica 3-Column Spec Ledger Fusion (100% 4-Language Ready) */
   function renderEditorialSourceCard(s, idx, opts) {
     const lang = (opts && opts.lang) || 'pt';
     const getCatalogHref = (opts && opts.getCatalogHref) || ((id) => global.ECO.getCatalogHref(id));
@@ -628,21 +851,22 @@
     `;
   }
 
-  function buildCatalogSpecsHtml(g, emptyLabel) {
-    const empty = emptyLabel || 'Indisponível';
+  function buildCatalogSpecsHtml(g, emptyLabel, lang) {
+    const t = (global.ECO.i18n && global.ECO.i18n[lang || 'pt']) || (global.ECO.i18n && global.ECO.i18n.pt) || {};
+    const empty = emptyLabel || t.cat_spec_unavailable || 'Indisponível';
     const valCell = (lbl, raw, stripV) => {
       const clean = raw && raw !== 'N/A' ? (stripV ? String(raw).replace(/^v/i, '') : String(raw)) : '';
       const valHtml = clean
         ? `<strong class="val-ok">${global.ECO.escapeHtml(clean)}</strong>`
         : `<span class="val-empty">${global.ECO.escapeHtml(empty)}</span>`;
-      return `<div class="k-meta-cell"><span>${lbl}</span>${valHtml}</div>`;
+      return `<div class="k-meta-cell"><span>${global.ECO.escapeHtml(lbl)}</span>${valHtml}</div>`;
     };
     return `
       <div class="k-meta-rows num">
-        ${valCell('Versão', g.version, true)}
-        ${valCell('Build', g.build, false)}
-        ${valCell('Postado em', g.date, false)}
-        ${valCell('Tamanho', g.size, false)}
+        ${valCell(t.cat_spec_version || 'Versão', g.version, true)}
+        ${valCell(t.cat_spec_build || 'Build', g.build, false)}
+        ${valCell(t.cat_spec_posted || 'Postado em', g.date, false)}
+        ${valCell(t.cat_spec_size || 'Tamanho', g.size, false)}
       </div>
     `;
   }
@@ -653,6 +877,7 @@
     initLangPill,
     attachFxMotion,
     createEntrySplash,
+    createDiceControl,
     hydratePrices,
     mountHeroSpotlight,
     renderSocialLinks,

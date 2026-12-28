@@ -1,4 +1,3 @@
-/* Shared accessible modals, CSV search controller, and toast helpers */
 (function (global) {
   let _ecoIgSeq = 0;
   function makeIgSvg() {
@@ -317,6 +316,31 @@
       }
     }
 
+    const esc = global.ECO.escapeHtml;
+    const cleanSpec = (v) => (v && v !== 'N/A' && String(v).trim() !== '' && v !== '-') ? String(v).trim() : 'Indisponível';
+    const randomCtrl = createMonolitoController({
+      light,
+      v4: true,
+      randomMode: true,
+      getLang,
+      getCatalogHref
+    });
+    let lastRandomKey = '';
+
+    async function rollAndOpenRandomGame(diceCtrl) {
+      const t = (global.ECO.i18n && global.ECO.i18n[getLang()]) || global.ECO.i18n.pt || {};
+      const picked = global.ECO.pickRandomGame ? await global.ECO.pickRandomGame(lastRandomKey) : null;
+      if (!picked || !picked.game) {
+        showToast(t.no_games || 'Nenhum jogo disponível no momento.', { light });
+        return;
+      }
+      lastRandomKey = `${picked.source.id}::${picked.game.idx}::${picked.game.name}`;
+      searchBg.classList.remove('open');
+      randomCtrl.openGameModal(picked.game, picked.source, {
+        onRollRandom: async () => rollAndOpenRandomGame()
+      });
+    }
+
     document.getElementById('ecoGsClose').addEventListener('click', () => searchBg.classList.remove('open'));
     searchBg.addEventListener('click', e => { if (e.target === searchBg) searchBg.classList.remove('open'); });
     document.getElementById('ecoGsBtn').addEventListener('click', runGlobalSearch);
@@ -328,6 +352,16 @@
     });
 
     return {
+      openRandomGameModal: (game, source) => {
+        if (!game) return;
+        lastRandomKey = `${source ? source.id : ''}::${game.idx}::${game.name}`;
+        searchBg.classList.remove('open');
+        randomCtrl.openGameModal(game, source, {
+          onRollRandom: async () => rollAndOpenRandomGame()
+        });
+      },
+      rollRandomGame: () => rollAndOpenRandomGame(),
+      getLastRandomKey: () => lastRandomKey,
       openGlobalSearch: function (prefill) {
         const t = global.ECO.i18n[getLang()] || global.ECO.i18n.pt;
         const totalStr = (global.ECO.totalGamesAllCatalogs || 43686).toLocaleString('pt-BR');
@@ -367,10 +401,12 @@
     return `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>`;
   }
 
-  /* Monolito Hairline Modal for Catalog Pages */
-  function attachCatalogModals(options) {
+  function createMonolitoController(options) {
     const light = Boolean(options && options.light);
     const v4 = Boolean(options && options.v4);
+    const randomMode = Boolean(options && options.randomMode);
+    const getLang = (options && options.getLang) || (() => 'pt');
+    const getCatalogHref = (options && options.getCatalogHref) || ((id) => global.ECO.getCatalogHref(id));
     injectModalStyles(light);
 
     const gameBg = document.createElement('div');
@@ -378,7 +414,18 @@
     gameBg.id = 'ecoGameModal';
     gameBg.setAttribute('role', 'dialog');
     gameBg.setAttribute('aria-modal', 'true');
-    gameBg.innerHTML = `<div class="eco-m-card${v4 ? ' is-monolito' : ''}" id="ecoGmCardShell"></div>`;
+    gameBg.innerHTML = `
+      <div class="eco-m-card${v4 ? ' is-monolito' : ''}" id="ecoGmCardShell">
+        <div class="eco-m-top" id="ecoGmHeader">
+          <h3 id="ecoGmHeaderTitle">${randomMode ? 'Jogo Aleatório' : 'Detalhes do Jogo & Loja'}</h3>
+          <div class="eco-m-top-actions">
+            ${randomMode ? '<button type="button" class="eco-dice-btn is-modal-dice" id="ecoModalDiceBtn" aria-label="Sortear outro jogo" title="Sortear outro jogo"></button>' : ''}
+            <button type="button" class="eco-m-close" id="ecoGmClose">Fechar</button>
+          </div>
+        </div>
+        <div id="ecoGmBody"></div>
+      </div>
+    `;
     document.body.appendChild(gameBg);
 
     let activeToken = 0;
@@ -389,43 +436,82 @@
     let curYt = undefined;
     let trailerActive = false;
     let galleryIdx = null;
+    let rollHandler = (options && options.onRollRandom) || null;
 
     function closeGameModal() {
       activeToken++;
       trailerActive = false;
       galleryIdx = null;
       gameBg.classList.remove('open');
-      const shell = document.getElementById('ecoGmCardShell');
-      if (shell) {
-        const ifr = shell.querySelector('iframe');
+      const bodyEl = document.getElementById('ecoGmBody');
+      if (bodyEl) {
+        const ifr = bodyEl.querySelector('iframe');
         if (ifr) ifr.remove();
       }
     }
 
+    document.getElementById('ecoGmClose').addEventListener('click', closeGameModal);
     gameBg.addEventListener('click', e => { if (e.target === gameBg) closeGameModal(); });
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && gameBg.classList.contains('open')) closeGameModal();
     });
 
+    if (randomMode) {
+      const mDiceBtn = document.getElementById('ecoModalDiceBtn');
+      if (mDiceBtn && global.ECO_V4 && typeof global.ECO_V4.createDiceControl === 'function') {
+        global.ECO_V4.createDiceControl(mDiceBtn, async () => {
+          if (typeof rollHandler === 'function') await rollHandler();
+        });
+      }
+    }
+
     const esc = global.ECO.escapeHtml;
-    const cleanSpec = (v) => (v && v !== 'N/A' && String(v).trim() !== '' && v !== '-') ? String(v).trim() : 'Indisponível';
+    const tr = () => (global.ECO.i18n && global.ECO.i18n[getLang()]) || (global.ECO.i18n && global.ECO.i18n.pt) || {};
+    const cleanSpec = (v, t) => (v && v !== 'N/A' && String(v).trim() !== '' && v !== '-') ? String(v).trim() : ((t && t.cat_spec_unavailable) || 'Indisponível');
+
+    function syncModalHeaderLocale() {
+      const t = tr();
+      const titleEl = document.getElementById('ecoGmHeaderTitle');
+      const closeEl = document.getElementById('ecoGmClose');
+      const diceEl = document.getElementById('ecoModalDiceBtn');
+      if (titleEl) {
+        const baseTitle = randomMode ? (t.random_modal_title || 'Jogo Aleatório') : (t.cat_modal_details_title || 'Detalhes do Jogo & Loja');
+        titleEl.textContent = (randomMode && curSource) ? `${baseTitle} · ${curSource.name}` : baseTitle;
+      }
+      if (closeEl) closeEl.textContent = t.modal_close || 'Fechar';
+      if (diceEl) {
+        const lbl = t.dice_reroll_label || 'Sortear outro jogo';
+        diceEl.setAttribute('aria-label', lbl);
+        diceEl.setAttribute('title', lbl);
+      }
+    }
 
     function renderMonolito() {
-      const shell = document.getElementById('ecoGmCardShell');
-      if (!shell || !curGame) return;
+      const bodyEl = document.getElementById('ecoGmBody');
+      if (!bodyEl || !curGame) return;
+      syncModalHeaderLocale();
 
-      const genres = (curSteam && curSteam.genres && curSteam.genres.length) ? curSteam.genres : (curGame.genres || ['Outros']);
+      const lang = getLang();
+      const numLocale = lang === 'en' ? 'en-US' : lang === 'es' ? 'es-ES' : lang === 'ru' ? 'ru-RU' : 'pt-BR';
+      const t = tr();
+      const genreMap = t.cat_genres || {};
+      const unavailLbl = t.cat_spec_unavailable || 'Indisponível';
+      const rawGenres = (curSteam && curSteam.genres && curSteam.genres.length) ? curSteam.genres : (curGame.genres || ['Outros']);
+      const genres = rawGenres.map(g => genreMap[g] || g);
       const syn = (curSteam && curSteam.short_description)
         ? curSteam.short_description
-        : (curGame.appId ? 'Buscando sinopse oficial na Steam...' : `Release indexado no catálogo ${curSource ? curSource.name : 'Ecológica Verde'}.`);
-      const metaScore = curSteam && curSteam.metacritic ? `Metacritic ${curSteam.metacritic}` : 'Steam App';
-      const reviewsTxt = (curSteam && curSteam.recommendations)
-        ? `${Number(curSteam.recommendations).toLocaleString('pt-BR')} avaliações positivas`
-        : (curSteam && curSteam.price_formatted ? curSteam.price_formatted : 'Verificado');
+        : (curGame.appId
+          ? (t.cat_modal_loading_syn || 'Buscando sinopse oficial na Steam...')
+          : (t.cat_modal_fallback_syn || 'Release indexado no catálogo {source}.').replace('{source}', curSource ? curSource.name : 'Ecológica Verde'));
+      const recCount = curSteam && curSteam.recommendations ? Number(curSteam.recommendations) : 0;
+      const steamReviewsHtml = recCount > 0
+        ? `<div style="font-size:13px;color:#fafafa;font-weight:600;">${esc((t.cat_modal_reviews_pos || 'Steam App · {count} avaliações positivas').replace('{count}', recCount.toLocaleString(numLocale)))}</div>`
+        : `<div style="font-size:13px;color:#fafafa;"><strong style="font-weight:600;">${esc(t.cat_modal_steam_app_lbl || 'Steam App · ')}</strong><span style="font-weight:400;color:#a1a1aa;">${esc(unavailLbl)}</span></div>`;
 
       const shots = (curSteam && curSteam.screenshots) ? curSteam.screenshots.slice(0, 6) : [];
-      const galleryItems = [{ type: 'cover', src: curGame.imageUrl || 'assets/capa_padrao.jpg', label: 'Capa do Jogo' }]
-        .concat(shots.map((s, idx) => ({ type: 'shot', src: s.full || s.thumb, thumb: s.thumb, label: `Captura ${idx + 1}` })));
+      const coverLbl = t.cat_modal_cover || 'Capa do Jogo';
+      const galleryItems = [{ type: 'cover', src: curGame.imageUrl || 'assets/capa_padrao.jpg', label: coverLbl }]
+        .concat(shots.map((s, idx) => ({ type: 'shot', src: s.full || s.thumb, thumb: s.thumb, label: (t.cat_modal_shot || 'Captura {n}').replace('{n}', String(idx + 1)) })));
 
       const cleanAppId = String(curGame.appId || '').trim();
       const hasAppId = Boolean(cleanAppId && /^\d+$/.test(cleanAppId));
@@ -441,37 +527,42 @@
         : global.ECO.getInstantGamingUrl(curGame.name);
       const igTxt = (curIg && curIg.ok && curIg.price_formatted)
         ? curIg.price_formatted
-        : (curIg === undefined ? '...' : 'IG · Oferta');
-      const ytLabel = trailerActive ? 'Fechar trailer' : (curYt && curYt.ok ? 'Trailer' : (curYt === undefined ? 'Trailer...' : 'Buscar Trailer ↗'));
+        : (curIg === undefined ? '...' : (t.cat_modal_ig_offer || 'IG · Oferta'));
+      const ytLabel = trailerActive
+        ? (t.cat_modal_close_trailer || 'Fechar trailer')
+        : (curYt && curYt.ok
+          ? (t.cat_modal_trailer || 'Trailer')
+          : (curYt === undefined ? (t.cat_modal_trailer_loading || 'Trailer...') : (t.cat_modal_search_trailer || 'Buscar Trailer ↗')));
 
       const sid = curGame.sourceId || (curSource && curSource.id) || 'byxatab';
       const saved = Boolean(global.ECO_V2 && global.ECO_V2.isGameSaved(curGame, sid));
+      const openCatUrl = getCatalogHref(sid);
+      const openCatTxt = t.random_open_catalog || 'Abrir catálogo';
 
       const rows = [
-        { k: 'Versão', v: cleanSpec(curGame.version) },
-        { k: 'Build', v: cleanSpec(curGame.build) },
-        { k: 'Tamanho', v: cleanSpec(curGame.size) },
-        { k: 'Postado em', v: cleanSpec(curGame.date) },
-        { k: 'AppID Steam', v: cleanSpec(curGame.appId) }
+        { k: t.cat_catalog_lbl || 'Catálogo', v: (curSource && curSource.name) || cleanSpec(curGame.sourceName, t) },
+        { k: t.cat_spec_version || 'Versão', v: cleanSpec(curGame.version, t) },
+        { k: t.cat_spec_build || 'Build', v: cleanSpec(curGame.build, t) },
+        { k: t.cat_spec_size || 'Tamanho', v: cleanSpec(curGame.size, t) },
+        { k: t.cat_spec_posted || 'Postado em', v: cleanSpec(curGame.date, t) },
+        { k: t.cat_modal_appid || 'AppID Steam', v: cleanSpec(curGame.appId, t) }
       ];
-      if (curSteam && curSteam.developers && curSteam.developers.length) rows.push({ k: 'Estúdio', v: curSteam.developers.join(', ') });
-      if (curSteam && curSteam.release_date) rows.push({ k: 'Lançamento', v: curSteam.release_date });
-      if (curGame.password) rows.push({ k: 'Senha', v: curGame.password });
-      if (curGame.official) rows.push({ k: 'Servidores Oficiais', v: curGame.official });
+      if (curSteam && curSteam.developers && curSteam.developers.length) rows.push({ k: t.hero_studio || 'Estúdio', v: curSteam.developers.join(', ') });
+      if (curSteam && curSteam.release_date) rows.push({ k: t.cat_modal_release || 'Lançamento', v: curSteam.release_date });
+      if (curGame.password) rows.push({ k: t.password_label || 'Senha', v: curGame.password });
+      if (curGame.official) {
+        const offVal = curGame.official === 'Sim' ? (t.cat_yes || 'Sim') : curGame.official === 'Não' ? (t.cat_no || 'Não') : curGame.official;
+        rows.push({ k: t.cat_official_servers || 'Servidores Oficiais', v: offVal });
+      }
 
       const kvHtml = rows.map(r => {
-        const empty = r.v === 'Indisponível';
+        const empty = r.v === unavailLbl;
         return `<div class="eco-v4-kv-row"><span>${esc(r.k)}</span><strong class="${empty ? 'is-empty' : 'num'}">${esc(r.v)}</strong></div>`;
       }).join('');
 
-      shell.innerHTML = `
-        <div class="eco-m-top">
-          <h3>Detalhes do Jogo & Loja</h3>
-          <button type="button" class="eco-m-close" id="ecoGmClose">Fechar</button>
-        </div>
-
+      bodyEl.innerHTML = `
         <div class="eco-v4-top">
-          <button type="button" class="eco-v4-thumb-btn ${galleryIdx === 0 ? 'is-active' : ''}" data-eco-v4img="0" title="Ampliar capa">
+          <button type="button" class="eco-v4-thumb-btn ${galleryIdx === 0 ? 'is-active' : ''}" data-eco-v4img="0" title="${esc(t.cat_modal_zoom_cover || 'Ampliar capa')}">
             <img class="eco-v4-thumb" src="${esc(curGame.imageUrl || 'assets/capa_padrao.jpg')}" alt="${esc(curGame.name)}" referrerpolicy="no-referrer" onerror="ECO.handleImgError(this)">
             <span class="eco-v4-zoom-hint">${getExpandSvg()}</span>
           </button>
@@ -479,23 +570,23 @@
           <div style="min-width:0;display:flex;flex-direction:column;gap:6px;">
             <h2 class="eco-v4-title">${esc(curGame.name)}</h2>
             <div style="font-size:13px;color:#a1a1aa;font-weight:500;">${esc(genres.slice(0, 4).join(' · '))}</div>
-            <div style="font-size:13px;color:#fafafa;font-weight:600;">${esc(metaScore)} · ${esc(reviewsTxt)}</div>
+            ${steamReviewsHtml}
           </div>
 
           <div class="eco-v4-dock">
-            <a class="eco-v4-btn-primary" href="${esc(buyHref)}" target="_blank" rel="noopener">Comprar Jogo</a>
-            <button type="button" class="eco-v4-btn-copy" id="ecoGmCopy">Copiar Magnet Link</button>
+            <a class="eco-v4-btn-primary" href="${esc(buyHref)}" target="_blank" rel="noopener">${esc(t.hero_buy_game || 'Comprar Jogo')}</a>
+            <button type="button" class="eco-v4-btn-copy" id="ecoGmCopy">${esc(t.cat_modal_copy_magnet || 'Copiar Magnet Link')}</button>
             <div class="eco-v4-store-row ${hasAppId ? '' : 'is-single'}">
-              <a class="eco-v4-btn-ig" href="${esc(igHref)}" target="_blank" rel="noopener" title="Consultar na Instant-Gaming">
+              <a class="eco-v4-btn-ig" href="${esc(igHref)}" target="_blank" rel="noopener" title="${esc(t.cat_ig_consult || 'Consultar na Instant-Gaming')}">
                 ${makeIgSvg()}<span>${esc(igTxt)}</span>
               </a>
-              ${hasAppId ? `<a class="eco-v4-btn-steam" href="https://store.steampowered.com/app/${esc(cleanAppId)}/" target="_blank" rel="noopener" title="Ver página oficial na Steam">${getSteamSvg(16)}<span>Steam ↗</span></a>` : ''}
+              ${hasAppId ? `<a class="eco-v4-btn-steam" href="https://store.steampowered.com/app/${esc(cleanAppId)}/" target="_blank" rel="noopener" title="${esc(t.cat_modal_steam_title || 'Ver página oficial na Steam')}">${getSteamSvg(16)}<span>Steam ↗</span></a>` : ''}
             </div>
             <div class="eco-v4-media-row">
-              <button type="button" class="eco-v4-yt-btn ${trailerActive ? 'is-playing' : ''}" id="ecoGmYtBtn" title="Assistir Trailer no YouTube">
+              <button type="button" class="eco-v4-yt-btn ${trailerActive ? 'is-playing' : ''}" id="ecoGmYtBtn" title="${esc(t.cat_modal_yt_title || 'Assistir Trailer no YouTube')}">
                 ${getYtSvg(17)}<span>${esc(ytLabel)}</span>
               </button>
-              <button type="button" class="eco-v4-fav-btn ${saved ? 'is-saved' : ''}" id="ecoGmSaveBtn" title="${saved ? 'Remover dos Favoritos' : 'Salvar nos Favoritos'}" aria-label="Salvar nos Favoritos">
+              <button type="button" class="eco-v4-fav-btn ${saved ? 'is-saved' : ''}" id="ecoGmSaveBtn" title="${esc(saved ? (t.cat_modal_fav_remove || 'Remover dos Favoritos') : (t.cat_modal_fav_add || 'Salvar nos Favoritos'))}" aria-label="${esc(t.cat_modal_fav_add || 'Salvar nos Favoritos')}">
                 ${getStarSvg(saved)}
               </button>
             </div>
@@ -506,7 +597,7 @@
           <div class="eco-v4-drawer" id="ecoGmDrawer">
             ${trailerActive && curYt && curYt.ok ? `
               <div class="eco-v4-stage is-compact is-video">
-                <iframe src="${esc(curYt.embedUrl)}" title="${esc(curYt.title || 'Trailer no YouTube')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+                <iframe src="${esc(curYt.embedUrl)}" title="${esc(curYt.title || 'YouTube Trailer')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               </div>
             ` : `
               <div class="eco-v4-stage" style="${activeImg.type === 'shot' && activeImg.thumb ? `background: #0d0d10 url('${esc(activeImg.thumb)}') center / cover no-repeat;` : ''}">
@@ -514,11 +605,11 @@
                 <img class="eco-v4-main-img ${activeImg.type === 'cover' ? 'is-cover-contain' : ''}" src="${esc(activeImg.src)}" alt="${esc(activeImg.label)}" referrerpolicy="no-referrer" onerror="ECO.handleImgError(this)">
                 ${galleryItems.length > 1 ? `
                   <div class="eco-v4-stage-nav">
-                    <button type="button" class="eco-v4-stage-arrow" data-eco-v4step="-1" aria-label="Imagem anterior">‹</button>
-                    <button type="button" class="eco-v4-stage-arrow" data-eco-v4step="1" aria-label="Próxima imagem">›</button>
+                    <button type="button" class="eco-v4-stage-arrow" data-eco-v4step="-1" aria-label="${esc(t.cat_modal_prev_img || 'Imagem anterior')}">‹</button>
+                    <button type="button" class="eco-v4-stage-arrow" data-eco-v4step="1" aria-label="${esc(t.cat_modal_next_img || 'Próxima imagem')}">›</button>
                   </div>
                 ` : ''}
-                <button type="button" class="eco-v4-close-viewer" id="ecoGmCloseViewer">Fechar imagem ✕</button>
+                <button type="button" class="eco-v4-close-viewer" id="ecoGmCloseViewer">${esc(t.cat_modal_close_img || 'Fechar imagem ✕')}</button>
                 <span class="eco-v4-stage-count num">${String(galleryIdx + 1).padStart(2, '0')} / ${String(galleryItems.length).padStart(2, '0')}</span>
               </div>
             `}
@@ -531,37 +622,39 @@
             ${shots.length ? `
               <div class="eco-v4-ss-row">
                 ${shots.map((s, idx) => `
-                  <button type="button" class="eco-v4-ss-btn ${galleryIdx === idx + 1 ? 'is-active' : ''}" data-eco-v4img="${idx + 1}" title="Clique para ampliar captura ${idx + 1}">
-                    <img src="${esc(s.thumb)}" alt="Captura ${idx + 1}" referrerpolicy="no-referrer" onerror="ECO.handleImgError(this)">
+                  <button type="button" class="eco-v4-ss-btn ${galleryIdx === idx + 1 ? 'is-active' : ''}" data-eco-v4img="${idx + 1}" title="${esc((t.cat_modal_zoom_shot || 'Clique para ampliar captura {n}').replace('{n}', String(idx + 1)))}">
+                    <img src="${esc(s.thumb)}" alt="${esc((t.cat_modal_shot || 'Captura {n}').replace('{n}', String(idx + 1)))}" referrerpolicy="no-referrer" onerror="ECO.handleImgError(this)">
                     <span class="eco-v4-zoom-hint">${getExpandSvg()}</span>
                   </button>
                 `).join('')}
               </div>
             ` : ''}
             <div class="eco-v4-legal" role="note">
-              <strong>Aviso Legal</strong>
-              <span>A Ecológica Verde atua exclusivamente como indexadora de links públicos. Nenhum arquivo é hospedado em nossos servidores.</span>
+              <strong>${esc(t.cat_modal_legal_title || 'Aviso Legal')}</strong>
+              <span>${esc(t.cat_modal_legal_body || 'A Ecológica Verde atua exclusivamente como indexadora de links públicos. Nenhum arquivo é hospedado em nossos servidores.')}</span>
             </div>
           </div>
 
           <div class="eco-v4-cols-right">
             <div class="eco-v4-kv-list">${kvHtml}</div>
-            ${curSource && curSource.donateUrl ? `<a class="eco-v4-donate-link" href="${esc(curSource.donateUrl)}" target="_blank" rel="noopener">Apoiar fonte (${esc(curSource.name)}) ↗</a>` : ''}
+            <div class="eco-v4-cols-right-links">
+              ${randomMode && curSource ? `<a class="eco-v4-donate-link" href="${esc(openCatUrl)}" target="_blank" rel="noopener">${esc(openCatTxt)} (${esc(curSource.name)}) ↗</a>` : ''}
+              ${curSource && curSource.donateUrl ? `<a class="eco-v4-donate-link" href="${esc(curSource.donateUrl)}" target="_blank" rel="noopener">${esc((t.cat_modal_support_source || 'Apoiar fonte ({name}) ↗').replace('{name}', curSource.name))}</a>` : ''}
+            </div>
           </div>
         </div>
       `;
 
-      document.getElementById('ecoGmClose').addEventListener('click', closeGameModal);
       const cp = document.getElementById('ecoGmCopy');
-      if (cp) cp.addEventListener('click', () => copyText(copyMagnet, 'Link magnet copiado para a área de transferência', { light }));
+      if (cp) cp.addEventListener('click', () => copyText(copyMagnet, t.copy_toast || 'Link magnet copiado para a área de transferência', { light }));
 
       const sv = document.getElementById('ecoGmSaveBtn');
       if (sv && global.ECO_V2) {
         sv.addEventListener('click', () => {
-          global.ECO_V2.toggleSavedGame(curGame, sid, curGame.sourceName || (curSource && curSource.name) || 'Catálogo', null, () => {
+          global.ECO_V2.toggleSavedGame(curGame, sid, curGame.sourceName || (curSource && curSource.name) || (t.cat_catalog_lbl || 'Catálogo'), null, () => {
             try { window.dispatchEvent(new CustomEvent('eco:saved-changed')); } catch (_) {}
             renderMonolito();
-          }, { light });
+          }, { light, lang: getLang() });
         });
       }
 
@@ -587,14 +680,14 @@
         });
       }
 
-      shell.querySelectorAll('[data-eco-v4img]').forEach(b => b.addEventListener('click', () => {
+      bodyEl.querySelectorAll('[data-eco-v4img]').forEach(b => b.addEventListener('click', () => {
         const idx = Number(b.dataset.ecoV4img);
         trailerActive = false;
         galleryIdx = (galleryIdx === idx) ? null : idx;
         renderMonolito();
       }));
 
-      shell.querySelectorAll('[data-eco-v4step]').forEach(b => b.addEventListener('click', () => {
+      bodyEl.querySelectorAll('[data-eco-v4step]').forEach(b => b.addEventListener('click', () => {
         const total = galleryItems.length;
         if (galleryIdx === null) galleryIdx = 0;
         galleryIdx = (galleryIdx + Number(b.dataset.ecoV4step) + total) % total;
@@ -611,7 +704,17 @@
     }
 
     return {
-      openGameModal: function (game, source) {
+      refreshLocale: function () {
+        if (gameBg.classList.contains('open') && curGame) {
+          renderMonolito();
+        } else {
+          syncModalHeaderLocale();
+        }
+      },
+      openGameModal: function (game, source, extra) {
+        if (extra && typeof extra.onRollRandom === 'function') {
+          rollHandler = extra.onRollRandom;
+        }
         const token = ++activeToken;
         curGame = game;
         curSource = source;
@@ -622,6 +725,8 @@
         galleryIdx = null;
 
         renderMonolito();
+        const cardShell = document.getElementById('ecoGmCardShell');
+        if (cardShell) cardShell.scrollTop = 0;
         gameBg.classList.add('open');
 
         if (global.ECO.fetchInstantGamingPrice) {
@@ -653,6 +758,15 @@
         }
       }
     };
+  }
+
+  function attachCatalogModals(options) {
+    return createMonolitoController({
+      light: Boolean(options && options.light),
+      v4: Boolean(options && options.v4),
+      getLang: (options && options.getLang) || (() => 'pt'),
+      randomMode: false
+    });
   }
 
   global.ECO_UI = {

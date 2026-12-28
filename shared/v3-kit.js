@@ -1,4 +1,3 @@
-/* Série V3 Interactive Kit: Custom Styled Dropdowns, 5-Game Rotating Spotlight Banner, Interactive Search Header */
 (function (global) {
   const enhancedSelects = new WeakMap();
 

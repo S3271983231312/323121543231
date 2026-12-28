@@ -1,4 +1,3 @@
-/* Wave 2 Shared Kit: Optimistic UI (Saved Games), Skeletons, Empty States, Smooth Transitions */
 (function (global) {
   const GAMES_KEY = 'eco_v2_saved_games';
 
@@ -39,19 +38,22 @@
     return Boolean(map[gameKey(game, srcId)]);
   }
 
-  /* Optimistic bookmark toggle for catalog cards with rollback guard */
   function toggleSavedGame(game, srcId, srcName, btnEl, onChange, theme) {
+    const lang = (theme && theme.lang) || 'pt';
+    const t = (global.ECO.i18n && global.ECO.i18n[lang]) || (global.ECO.i18n && global.ECO.i18n.pt) || {};
+    const lblSave = t.cat_save_btn || 'Salvar';
+    const lblSaved = t.cat_saved_btn_full || 'Salvo ★';
     const key = gameKey(game, srcId);
     const map = getSavedGamesMap();
     const wasSaved = Boolean(map[key]);
     const nextSaved = !wasSaved;
 
-    // 1. Optimistic immediate UI update before persistence check
     if (btnEl) {
       btnEl.dataset.saved = nextSaved ? 'true' : 'false';
       btnEl.setAttribute('aria-pressed', nextSaved ? 'true' : 'false');
       btnEl.classList.toggle('is-saved', nextSaved);
-      btnEl.textContent = nextSaved ? 'Salvo ★' : 'Salvar';
+      const compactStar = btnEl.classList.contains('eco-opt-btn');
+      btnEl.textContent = compactStar ? (nextSaved ? '★' : lblSave) : (nextSaved ? lblSaved : lblSave);
     }
 
     if (nextSaved) {
@@ -80,28 +82,25 @@
 
     const ok = writeMap(GAMES_KEY, map);
     if (!ok) {
-      // Rollback UI cleanly on storage failure
       if (btnEl) {
         btnEl.dataset.saved = wasSaved ? 'true' : 'false';
         btnEl.setAttribute('aria-pressed', wasSaved ? 'true' : 'false');
         btnEl.classList.toggle('is-saved', wasSaved);
-        btnEl.textContent = wasSaved ? 'Salvo ★' : 'Salvar';
+        const compactStar = btnEl.classList.contains('eco-opt-btn');
+        btnEl.textContent = compactStar ? (wasSaved ? '★' : lblSave) : (wasSaved ? lblSaved : lblSave);
       }
-      if (global.ECO_UI) global.ECO_UI.showToast('Não foi possível salvar no armazenamento local', theme);
+      if (global.ECO_UI) global.ECO_UI.showToast(t.cat_save_err_toast || 'Não foi possível salvar no armazenamento local', theme);
       return wasSaved;
     }
 
     if (typeof onChange === 'function') onChange(Object.keys(map).length, nextSaved);
     if (global.ECO_UI) {
-      global.ECO_UI.showToast(
-        nextSaved ? `${game.name} salvo nos favoritos` : `${game.name} removido dos favoritos`,
-        theme
-      );
+      const msgTpl = nextSaved ? (t.cat_saved_toast || '{name} salvo nos favoritos') : (t.cat_removed_toast || '{name} removido dos favoritos');
+      global.ECO_UI.showToast(msgTpl.replace('{name}', game.name), theme);
     }
     return nextSaved;
   }
 
-  /* Smooth cross-page navigation transitions (graceful fallback when CSS View Transition isn't triggered inside iframe) */
   function initPageTransitions() {
     document.body.classList.add('eco-v2-body');
     const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -128,7 +127,6 @@
     });
   }
 
-  /* Reusable Skeleton HTML builders matching exact card & row geometry */
   function renderCatalogCardSkeletons(count, cardClass) {
     const n = count || 8;
     const cls = cardClass || 'game-card';
@@ -168,7 +166,6 @@
     `).join('');
   }
 
-  /* Bespoke Empty State HTML builder */
   function renderEmptyState(opts) {
     const title = (opts && opts.title) || 'Nenhum resultado encontrado';
     const desc = (opts && opts.desc) || 'Ajuste os termos de pesquisa ou restaure os filtros para exibir os itens disponíveis.';

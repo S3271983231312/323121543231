@@ -6,23 +6,23 @@ const pako = require('pako');
 function readSourceUrlsFromScript() {
     const scriptPath = path.join(__dirname, 'script.js');
     const scriptContent = fs.readFileSync(scriptPath, 'utf-8');
-    
+
     const sourceUrlsMatch = scriptContent.match(/sourceUrls:\s*\{([^}]+)\}/s);
     if (!sourceUrlsMatch) {
         throw new Error('Não foi possível encontrar sourceUrls no script.js');
     }
-    
+
     const urlsBlock = sourceUrlsMatch[1];
     const urlRegex = /['"]([^'"]+)['"]:\s*['"]([^'"]+)['"]/g;
     const sourceUrls = {};
     let match;
-    
+
     while ((match = urlRegex.exec(urlsBlock)) !== null) {
         const key = match[1];
         const url = match[2];
         sourceUrls[key] = url;
     }
-    
+
     return sourceUrls;
 }
 
@@ -56,7 +56,7 @@ function fetchUrl(url) {
                 reject(new Error(`HTTP ${response.statusCode}`));
                 return;
             }
-            
+
             const chunks = [];
             response.on('data', (chunk) => chunks.push(chunk));
             response.on('end', () => {
@@ -74,17 +74,17 @@ async function getGameCount(catalogId, catalogName, baseUrl) {
             console.log(`  -> Pulando ${catalogName}: arquivo CSV não definido`);
             return null;
         }
-        
+
         let url = baseUrl;
         if (!url.endsWith('/')) {
             url = url + '/';
         }
         const fullUrl = url + csvFile;
-        
+
         console.log(`Buscando ${catalogName}...`);
-        
+
         const data = await fetchUrl(fullUrl);
-        
+
         let csvText;
         if (fullUrl.endsWith('.gz')) {
             const decompressed = pako.ungzip(new Uint8Array(data));
@@ -96,14 +96,14 @@ async function getGameCount(catalogId, catalogName, baseUrl) {
         } else {
             csvText = data.toString('utf-8');
         }
-        
+
         const lines = csvText.split('\n').filter(line => line.trim());
         const gameCount = Math.max(0, lines.length - 1);
-        
+
         console.log(`  -> ${gameCount.toLocaleString()} jogos`);
-        
+
         return gameCount;
-        
+
     } catch (error) {
         console.error(`Erro ao buscar ${catalogName}:`, error.message);
         return null;
@@ -112,7 +112,7 @@ async function getGameCount(catalogId, catalogName, baseUrl) {
 
 async function updateGameCounts() {
     console.log('Iniciando atualização da contagem de jogos...\n');
-    
+
     let sourceUrls;
     try {
         sourceUrls = readSourceUrlsFromScript();
@@ -125,29 +125,29 @@ async function updateGameCounts() {
         console.error('Erro ao ler script.js:', error.message);
         process.exit(1);
     }
-    
+
     const gameCounts = {};
     let totalGames = 0;
     let successCount = 0;
-    
+
     for (const [catalogId, baseUrl] of Object.entries(sourceUrls)) {
         const catalogName = CATALOG_NAMES[catalogId] || catalogId;
         const count = await getGameCount(catalogId, catalogName, baseUrl);
-        
+
         if (count !== null) {
             gameCounts[catalogId] = count;
             totalGames += count;
             successCount++;
         }
     }
-    
+
     if (successCount === 0) {
         console.error('Nenhuma contagem foi obtida!');
         process.exit(1);
     }
-    
+
     gameCounts.totalGames = totalGames;
-    
+
     const today = new Date();
     const year = today.getFullYear();
     const month = String(today.getMonth() + 1).padStart(2, '0');
@@ -155,9 +155,9 @@ async function updateGameCounts() {
     const hours = String(today.getHours()).padStart(2, '0');
     const minutes = String(today.getMinutes()).padStart(2, '0');
     gameCounts.lastUpdated = `${year}-${month}-${day} ${hours}:${minutes}`;
-    
+
     const filePath = path.join(__dirname, 'games-count.json');
-    
+
     try {
         if (fs.existsSync(filePath)) {
             const existingData = JSON.parse(fs.readFileSync(filePath, 'utf-8'));
@@ -176,13 +176,13 @@ async function updateGameCounts() {
     } catch (e) {
         console.log('Criando novo arquivo games-count.json...');
     }
-    
+
     if (totalGames > 0 && gameCounts.totalGames !== totalGames) {
         gameCounts.totalGames = totalGames;
     }
-    
+
     fs.writeFileSync(filePath, JSON.stringify(gameCounts, null, 2), 'utf-8');
-    
+
     console.log(`\n✅ Arquivo games-count.json atualizado!`);
     console.log(`📊 Total de jogos: ${gameCounts.totalGames.toLocaleString()}`);
     console.log(`📅 Última atualização: ${gameCounts.lastUpdated}`);
