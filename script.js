@@ -1,13 +1,13 @@
 const CONFIG = {
     sourceUrls: {
-        'byxatab': 'https://34a58c88.byxatab.pages.dev',
-        'dodi': 'https://891a43fd.dodi.pages.dev',
-        'ecologica': 'https://21ef3ac5.ecologica2verde.pages.dev',
-        'fitgirl': 'https://db4b12e8.ecofitgirl.pages.dev',
-        'gog': 'https://a73ccef4.freepcgoggames.pages.dev',
-        'onlinefix': 'https://3c90cb5e.onlinefixme.pages.dev',
-        'insaneramzes': 'https://cdf0ef90.insaneramzes.pages.dev',
-        'igruha': 'https://55bebdf5.igruha.pages.dev'
+        'byxatab': 'https://87f9e4a5.byxatab.pages.dev',
+        'dodi': 'https://eb6bf1f1.dodi.pages.dev',
+        'ecologica': 'https://5cf0bf83.ecologica2verde.pages.dev',
+        'fitgirl': 'https://faeb8bd5.ecofitgirl.pages.dev',
+        'gog': 'https://424ce3f0.freepcgoggames.pages.dev',
+        'onlinefix': 'https://0bc0cb6a.onlinefixme.pages.dev',
+        'insaneramzes': 'https://6ce8cd53.insaneramzes.pages.dev',
+        'igruha': 'https://b0dfa67c.igruha.pages.dev'
     },
     apiHubUrl: 'https://ecologica2verde.pages.dev',
     csvFiles: {
