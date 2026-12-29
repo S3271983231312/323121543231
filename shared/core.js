@@ -325,19 +325,29 @@
   }
 
   const VALID_LANGS = ['pt', 'en', 'es', 'ru'];
+  const VALID_THEMES = ['default', 'green', 'pro'];
+  let _hashConsumed = false;
+
+  function consumeHashPrefs() {
+    if (_hashConsumed) return;
+    _hashConsumed = true;
+    try {
+      const h = String((global.location && global.location.hash) || '');
+      if (!h) return;
+      const ml = h.match(/(?:^|[#&])lang=(pt|en|es|ru)\b/i);
+      const mt = h.match(/(?:^|[#&])theme=(default|green|pro)\b/i);
+      if (ml) localStorage.setItem('eco_lang', ml[1].toLowerCase());
+      if (mt) localStorage.setItem('eco_theme', mt[1].toLowerCase());
+      if ((ml || mt) && global.history && typeof global.history.replaceState === 'function') {
+        const clean = (global.location.pathname || '') + (global.location.search || '');
+        global.history.replaceState(null, '', clean);
+      }
+    } catch (_) {}
+  }
 
   function readStoredLang() {
+    consumeHashPrefs();
     try {
-      const m = String((global.location && global.location.hash) || '').match(/lang=(pt|en|es|ru)\b/i);
-      if (m) {
-        const hl = m[1].toLowerCase();
-        localStorage.setItem('eco_lang', hl);
-        if (global.history && typeof global.history.replaceState === 'function') {
-          const clean = (global.location.pathname || '') + (global.location.search || '');
-          global.history.replaceState(null, '', clean);
-        }
-        return hl;
-      }
       const v = localStorage.getItem('eco_lang');
       return VALID_LANGS.includes(v) ? v : 'pt';
     } catch (_) {
@@ -353,22 +363,67 @@
     return next;
   }
 
-  function withLangHash(url, lang) {
-    if (!url || url === '#') return url;
+  function readStoredTheme() {
+    consumeHashPrefs();
     try {
-      if (!localStorage.getItem('eco_lang')) return url;
+      const v = localStorage.getItem('eco_theme');
+      return VALID_THEMES.includes(v) ? v : 'default';
+    } catch (_) {
+      return 'default';
+    }
+  }
+
+  function applyTheme(themeId, instant) {
+    const next = VALID_THEMES.includes(themeId) ? themeId : 'default';
+    try {
+      const root = typeof document !== 'undefined' ? document.documentElement : null;
+      if (root) {
+        if (instant && root.classList) root.classList.add('eco-theme-switching');
+        if (next === 'default') root.removeAttribute('data-eco-theme');
+        else root.setAttribute('data-eco-theme', next);
+        if (instant && root.classList) {
+          void root.offsetHeight;
+          const clear = () => root.classList.remove('eco-theme-switching');
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(clear));
+          else clear();
+        }
+      }
+    } catch (_) {}
+    return next;
+  }
+
+  function saveStoredTheme(themeId) {
+    const next = applyTheme(themeId, true);
+    try {
+      localStorage.setItem('eco_theme', next);
+    } catch (_) {}
+    return next;
+  }
+
+  function withLangHash(url, lang, theme) {
+    if (!url || url === '#') return url;
+    const parts = [];
+    try {
+      if (localStorage.getItem('eco_lang')) {
+        parts.push(`lang=${VALID_LANGS.includes(lang) ? lang : 'pt'}`);
+      }
+      const storedTheme = localStorage.getItem('eco_theme');
+      const useTheme = VALID_THEMES.includes(theme) ? theme : storedTheme;
+      if (storedTheme && VALID_THEMES.includes(useTheme)) {
+        parts.push(`theme=${useTheme}`);
+      }
     } catch (_) {
       return url;
     }
-    const cleanLang = VALID_LANGS.includes(lang) ? lang : 'pt';
-    return `${String(url).split('#')[0]}#lang=${cleanLang}`;
+    if (!parts.length) return url;
+    return `${String(url).split('#')[0]}#${parts.join('&')}`;
   }
 
   function getCatalogHref(id) {
     const raw = (global.CATALOG_CONFIG && id === global.CATALOG_CONFIG.id)
       ? '#'
       : (getSourceBaseUrl(id) || '#');
-    return withLangHash(raw, readStoredLang());
+    return withLangHash(raw, readStoredLang(), readStoredTheme());
   }
 
   function getApiBase() {
@@ -658,6 +713,9 @@
     return versionSha ? `${base}/${encoded}?v=${String(versionSha).slice(0, 8)}` : `${base}/${encoded}`;
   }
 
+  const _csvInflight = new Map();
+  let _prefetchStarted = false;
+
   async function loadCatalog(catId, versionSha, onProgress) {
     const id = (catId || (global.CATALOG_CONFIG && global.CATALOG_CONFIG.id) || 'byxatab').toLowerCase();
     if (_csvCache.has(id)) {
@@ -665,49 +723,95 @@
       return _csvCache.get(id);
     }
 
+    if (_csvInflight.has(id)) {
+      const data = await _csvInflight.get(id);
+      if (typeof onProgress === 'function') onProgress({ phase: 'done', pct: 100 });
+      return data;
+    }
+
     const source = SOURCES.find(s => s.id === id) || SOURCES[0];
     const fetchUrl = resolveCatalogCsvUrl(source, versionSha);
     if (typeof onProgress === 'function') onProgress({ phase: 'download', pct: 14 });
-    const resp = await fetch(fetchUrl);
-    if (!resp.ok) throw new Error('Falha ao ler ' + fetchUrl + ' (HTTP ' + resp.status + ')');
 
-    let buf;
-    const totalBytes = Number(resp.headers.get('content-length') || 0);
-    if (resp.body && typeof resp.body.getReader === 'function' && typeof onProgress === 'function') {
-      const reader = resp.body.getReader();
-      const chunks = [];
-      let received = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          received += value.byteLength;
-          const pct = totalBytes > 0
-            ? Math.min(54, 16 + Math.round((received / totalBytes) * 38))
-            : Math.min(52, 16 + Math.round(received / 25000));
-          onProgress({ phase: 'download', pct, loaded: received, total: totalBytes });
+    const reqPromise = (async () => {
+      const resp = await fetch(fetchUrl);
+      if (!resp.ok) throw new Error('Falha ao ler ' + fetchUrl + ' (HTTP ' + resp.status + ')');
+
+      let buf;
+      const totalBytes = Number(resp.headers.get('content-length') || 0);
+      if (resp.body && typeof resp.body.getReader === 'function' && typeof onProgress === 'function') {
+        const reader = resp.body.getReader();
+        const chunks = [];
+        let received = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            chunks.push(value);
+            received += value.byteLength;
+            const pct = totalBytes > 0
+              ? Math.min(54, 16 + Math.round((received / totalBytes) * 38))
+              : Math.min(52, 16 + Math.round(received / 25000));
+            onProgress({ phase: 'download', pct, loaded: received, total: totalBytes });
+          }
         }
+        const merged = new Uint8Array(received);
+        let offset = 0;
+        for (const ch of chunks) {
+          merged.set(ch, offset);
+          offset += ch.byteLength;
+        }
+        buf = merged.buffer;
+      } else {
+        buf = await resp.arrayBuffer();
+        if (typeof onProgress === 'function') onProgress({ phase: 'download', pct: 54 });
       }
-      const merged = new Uint8Array(received);
-      let offset = 0;
-      for (const ch of chunks) {
-        merged.set(ch, offset);
-        offset += ch.byteLength;
-      }
-      buf = merged.buffer;
-    } else {
-      buf = await resp.arrayBuffer();
-      if (typeof onProgress === 'function') onProgress({ phase: 'download', pct: 54 });
-    }
 
-    if (typeof onProgress === 'function') onProgress({ phase: 'decompress', pct: 64 });
-    const csvText = await gunzipBuffer(buf);
-    if (typeof onProgress === 'function') onProgress({ phase: 'parse', pct: 78 });
-    const parsed = parseCsvText(csvText, source);
-    _csvCache.set(source.id, parsed);
-    if (typeof onProgress === 'function') onProgress({ phase: 'done', pct: 86 });
-    return parsed;
+      if (typeof onProgress === 'function') onProgress({ phase: 'decompress', pct: 64 });
+      const csvText = await gunzipBuffer(buf);
+      if (typeof onProgress === 'function') onProgress({ phase: 'parse', pct: 78 });
+      const parsed = parseCsvText(csvText, source);
+      _csvCache.set(source.id, parsed);
+      if (typeof onProgress === 'function') onProgress({ phase: 'done', pct: 86 });
+      return parsed;
+    })().finally(() => {
+      _csvInflight.delete(id);
+    });
+
+    _csvInflight.set(id, reqPromise);
+    return reqPromise;
+  }
+
+  function prefetchAllCatalogs() {
+    if (global.CATALOG_CONFIG || _prefetchStarted) return;
+    try {
+      const conn = global.navigator && (global.navigator.connection || global.navigator.mozConnection || global.navigator.webkitConnection);
+      if (conn && conn.saveData) return;
+    } catch (_) {}
+    _prefetchStarted = true;
+
+    const runQueue = async () => {
+      const queue = SOURCES.map(s => s.id).filter(id => !_csvCache.has(id));
+      const workers = [0, 1].map(async () => {
+        while (queue.length) {
+          const nextId = queue.shift();
+          if (!nextId || _csvCache.has(nextId)) continue;
+          try {
+            await loadCatalog(nextId);
+          } catch (_) {}
+        }
+      });
+      await Promise.all(workers);
+    };
+
+    const schedule = () => {
+      if (typeof global.requestIdleCallback === 'function') {
+        global.requestIdleCallback(() => { runQueue(); }, { timeout: 1400 });
+      } else {
+        setTimeout(runQueue, 450);
+      }
+    };
+    setTimeout(schedule, 320);
   }
 
   async function searchAllCatalogs(query, onProgress) {
@@ -1150,7 +1254,12 @@
       poolSources[j] = tmp;
     }
 
-    for (const src of poolSources) {
+    const cachedReady = poolSources.filter(s => _csvCache.has(s.id) && _csvCache.get(s.id).games && _csvCache.get(s.id).games.length);
+    const orderedSources = cachedReady.length
+      ? cachedReady.concat(poolSources.filter(s => !cachedReady.includes(s)))
+      : poolSources;
+
+    for (const src of orderedSources) {
       try {
         const data = await loadCatalog(src.id);
         const list = (data && data.games) || [];
@@ -1177,6 +1286,7 @@
   }
 
   const I18N = buildI18nMap();
+  applyTheme(readStoredTheme());
 
   global.ECO = {
     sources: SOURCES,
@@ -1189,10 +1299,14 @@
     getCatalogHref,
     readStoredLang,
     saveStoredLang,
+    readStoredTheme,
+    saveStoredTheme,
+    applyTheme,
     withLangHash,
     getApiBase,
     refreshGameCounts,
     loadCatalog,
+    prefetchAllCatalogs,
     formatSizeTotal,
     searchAllCatalogs,
     fetchSteamDetails,

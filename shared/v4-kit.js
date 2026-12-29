@@ -40,6 +40,115 @@
         if (typeof onChange === 'function') onChange(next);
       });
     });
+
+    return { setLang: updatePill };
+  }
+
+  let _themeDocBound = false;
+  function initThemeControl(container, currentTheme, currentLang, onChange) {
+    if (!container) return null;
+    let activeTheme = currentTheme || 'default';
+    let activeLang = currentLang || 'pt';
+
+    const THEMES = [
+      { id: 'default', c1: '#0b0b0c', c2: '#232329', cBorder: 'rgba(255,255,255,0.28)' },
+      { id: 'green', c1: '#f2f2ec', c2: '#2d5e31', cBorder: 'rgba(26,40,29,0.34)' },
+      { id: 'pro', c1: '#090c11', c2: '#1e2c42', cBorder: 'rgba(166,194,232,0.45)' }
+    ];
+
+    function render() {
+      const t = (global.ECO && global.ECO.i18n && (global.ECO.i18n[activeLang] || global.ECO.i18n.pt)) || {};
+      const names = {
+        default: t.theme_default_name || 'Padrão',
+        green: t.theme_green_name || 'Tons de Verde',
+        pro: t.theme_pro_name || 'Midnight Slate'
+      };
+      const descs = {
+        default: t.theme_default_desc || 'Grafite neutro original',
+        green: t.theme_green_desc || 'Verde floresta harmônico',
+        pro: t.theme_pro_desc || 'Ardósia profissional'
+      };
+      const curMeta = THEMES.find(x => x.id === activeTheme) || THEMES[0];
+      const ariaLbl = t.theme_btn_aria || 'Alterar tema de cores';
+      const btnText = names[curMeta.id] || t.theme_btn_label || 'Tema';
+      const menuTitle = t.theme_menu_title || 'Aparência';
+
+      container.innerHTML = `
+        <button type="button" class="v4-theme-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${global.ECO.escapeHtml(ariaLbl)}" title="${global.ECO.escapeHtml(ariaLbl)}">
+          <span class="v4-theme-swatch" style="background:linear-gradient(135deg, ${curMeta.c1} 50%, ${curMeta.c2} 50%);border-color:${curMeta.cBorder};" aria-hidden="true"></span>
+          <span class="v4-theme-lbl">${global.ECO.escapeHtml(btnText)}</span>
+          <svg class="v4-theme-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+        <div class="v4-theme-menu" role="listbox" aria-label="${global.ECO.escapeHtml(menuTitle)}">
+          <div class="v4-theme-head">${global.ECO.escapeHtml(menuTitle)}</div>
+          ${THEMES.map(item => {
+            const selected = item.id === activeTheme;
+            return `
+              <button type="button" class="v4-theme-opt ${selected ? 'selected' : ''}" role="option" aria-selected="${selected}" data-theme-id="${item.id}">
+                <span class="v4-theme-swatch is-menu" style="background:linear-gradient(135deg, ${item.c1} 50%, ${item.c2} 50%);border-color:${item.cBorder};" aria-hidden="true"></span>
+                <span class="v4-theme-meta">
+                  <strong>${global.ECO.escapeHtml(names[item.id])}</strong>
+                  <small>${global.ECO.escapeHtml(descs[item.id])}</small>
+                </span>
+                <span class="v4-theme-chk" aria-hidden="true">${selected ? '✓' : ''}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      const trigger = container.querySelector('.v4-theme-btn');
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const willOpen = !container.classList.contains('open');
+        document.querySelectorAll('.v4-theme.open').forEach(el => {
+          el.classList.remove('open');
+          const b = el.querySelector('.v4-theme-btn');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        });
+        if (willOpen) {
+          container.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      container.querySelectorAll('[data-theme-id]').forEach(optBtn => {
+        optBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          const next = optBtn.dataset.themeId;
+          activeTheme = next;
+          container.classList.remove('open');
+          render();
+          if (typeof onChange === 'function') onChange(next);
+        });
+      });
+    }
+
+    if (!_themeDocBound) {
+      _themeDocBound = true;
+      document.addEventListener('click', () => {
+        document.querySelectorAll('.v4-theme.open').forEach(el => {
+          el.classList.remove('open');
+          const b = el.querySelector('.v4-theme-btn');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.v4-theme.open').forEach(el => {
+            el.classList.remove('open');
+            const b = el.querySelector('.v4-theme-btn');
+            if (b) b.setAttribute('aria-expanded', 'false');
+          });
+        }
+      });
+    }
+
+    render();
+    return {
+      setLang: (nextLang) => { activeLang = nextLang || 'pt'; render(); },
+      setTheme: (nextTheme) => { activeTheme = nextTheme || 'default'; render(); }
+    };
   }
 
   function attachFxMotion(root) {
@@ -875,6 +984,7 @@
     getIgSvg,
     syncSideIndicator,
     initLangPill,
+    initThemeControl,
     attachFxMotion,
     createEntrySplash,
     createDiceControl,

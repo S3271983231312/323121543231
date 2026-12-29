@@ -53,7 +53,7 @@
 
 .v3-dd-btn:hover,
 .v3-dd.open .v3-dd-btn {
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: var(--border-strong, rgba(255, 255, 255, 0.55));
   background: var(--surface-alt, var(--surface));
 }
 
@@ -67,7 +67,7 @@
 
 .v3-dd.open .v3-dd-caret {
   transform: rotate(180deg);
-  color: #ffffff;
+  color: var(--text, #ffffff);
 }
 
 .v3-dd-menu {
@@ -122,8 +122,8 @@
 }
 
 .v3-dd-opt.selected {
-  background: #ffffff;
-  color: #070709;
+  background: var(--accent, #ffffff);
+  color: var(--accent-ink, #070709);
   font-weight: 700;
 }
 

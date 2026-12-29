@@ -1,13 +1,13 @@
 const CONFIG = {
     sourceUrls: {
-        'byxatab': 'https://ef763726.byxatab.pages.dev',
-        'dodi': 'https://0139b064.dodi.pages.dev',
-        'ecologica': 'https://1ce0503d.ecologica2verde.pages.dev',
-        'fitgirl': 'https://98749a25.ecofitgirl.pages.dev',
-        'gog': 'https://349e589a.freepcgoggames.pages.dev',
-        'onlinefix': 'https://5c5aa038.onlinefixme.pages.dev',
-        'insaneramzes': 'https://290b105e.insaneramzes.pages.dev',
-        'igruha': 'https://e81bd43c.igruha.pages.dev'
+        'byxatab': 'https://34a58c88.byxatab.pages.dev',
+        'dodi': 'https://891a43fd.dodi.pages.dev',
+        'ecologica': 'https://21ef3ac5.ecologica2verde.pages.dev',
+        'fitgirl': 'https://db4b12e8.ecofitgirl.pages.dev',
+        'gog': 'https://a73ccef4.freepcgoggames.pages.dev',
+        'onlinefix': 'https://3c90cb5e.onlinefixme.pages.dev',
+        'insaneramzes': 'https://cdf0ef90.insaneramzes.pages.dev',
+        'igruha': 'https://55bebdf5.igruha.pages.dev'
     },
     apiHubUrl: 'https://ecologica2verde.pages.dev',
     csvFiles: {
@@ -32,9 +32,11 @@ window.CONFIG = CONFIG;
     }
 
     const storedLang = ECO.readStoredLang ? ECO.readStoredLang() : 'pt';
+    const storedTheme = ECO.readStoredTheme ? ECO.readStoredTheme() : 'default';
 
     const st = {
         lang: storedLang,
+        theme: storedTheme,
         tab: 'catalogos',
         type: 'all',
         sort: 'name',
@@ -230,7 +232,7 @@ window.CONFIG = CONFIG;
         if (guidesGrid) {
             guidesGrid.innerHTML = ECO.guides.map(g => {
                 const tr = (t.guides_translations && t.guides_translations[g.id]) || {};
-                return `<a class="info-card" href="${ECO.escapeHtml(g.url)}" target="_blank" rel="noopener"><div><strong>${ECO.escapeHtml(tr.title || g.title)}</strong><small>${ECO.escapeHtml(tr.description || g.description)}</small></div><span style="color:#ffffff;">↗</span></a>`;
+                return `<a class="info-card" href="${ECO.escapeHtml(g.url)}" target="_blank" rel="noopener"><div><strong>${ECO.escapeHtml(tr.title || g.title)}</strong><small>${ECO.escapeHtml(tr.description || g.description)}</small></div><span style="color:var(--text, #ffffff);">↗</span></a>`;
             }).join('');
         }
 
@@ -238,7 +240,7 @@ window.CONFIG = CONFIG;
         if (utilsGrid) {
             utilsGrid.innerHTML = ECO.utilities.map(u => {
                 const tr = (t.utilities_translations && t.utilities_translations[u.id]) || {};
-                return `<a class="info-card" href="${ECO.escapeHtml(u.url)}" target="_blank" rel="noopener"><div><strong>${ECO.escapeHtml(tr.title || u.title)}</strong><small>${ECO.escapeHtml(tr.description || u.description)}</small></div><span style="color:#ffffff;">↗</span></a>`;
+                return `<a class="info-card" href="${ECO.escapeHtml(u.url)}" target="_blank" rel="noopener"><div><strong>${ECO.escapeHtml(tr.title || u.title)}</strong><small>${ECO.escapeHtml(tr.description || u.description)}</small></div><span style="color:var(--text, #ffffff);">↗</span></a>`;
             }).join('');
         }
 
@@ -278,8 +280,19 @@ window.CONFIG = CONFIG;
     const resetBtn = document.getElementById('resetFiltersBtn');
     if (resetBtn) resetBtn.addEventListener('click', resetAll);
 
-    ECO_V4.initLangPill(document.getElementById('langPill'), st.lang, l => {
+    let themeCtrl = null;
+    if (typeof ECO_V4.initThemeControl === 'function') {
+        themeCtrl = ECO_V4.initThemeControl(document.getElementById('themeControl'), st.theme, st.lang, nextTheme => {
+            st.theme = ECO.saveStoredTheme ? ECO.saveStoredTheme(nextTheme) : nextTheme;
+            render(false);
+            if (heroCtrl && typeof heroCtrl.refreshLang === 'function') heroCtrl.refreshLang();
+            if (ui && typeof ui.refreshLocale === 'function') ui.refreshLocale();
+        });
+    }
+
+    const langCtrl = ECO_V4.initLangPill(document.getElementById('langPill'), st.lang, l => {
         st.lang = ECO.saveStoredLang ? ECO.saveStoredLang(l) : l;
+        if (themeCtrl && typeof themeCtrl.setLang === 'function') themeCtrl.setLang(st.lang);
         applyLang();
     });
 
@@ -292,10 +305,41 @@ window.CONFIG = CONFIG;
     ECO_V4.syncSideIndicator(document.getElementById('sideNav'));
     window.addEventListener('resize', () => ECO_V4.syncSideIndicator(document.getElementById('sideNav')));
 
+    function syncPrefsFromStorage() {
+        const nextTheme = ECO.readStoredTheme ? ECO.readStoredTheme() : 'default';
+        const nextLang = ECO.readStoredLang ? ECO.readStoredLang() : 'pt';
+        let themeChanged = false;
+        if (nextTheme !== st.theme) {
+            st.theme = ECO.applyTheme ? ECO.applyTheme(nextTheme, true) : nextTheme;
+            if (themeCtrl && typeof themeCtrl.setTheme === 'function') themeCtrl.setTheme(st.theme);
+            themeChanged = true;
+        }
+        if (nextLang !== st.lang) {
+            st.lang = nextLang;
+            if (langCtrl && typeof langCtrl.setLang === 'function') langCtrl.setLang(st.lang);
+            if (themeCtrl && typeof themeCtrl.setLang === 'function') themeCtrl.setLang(st.lang);
+            applyLang();
+            return;
+        }
+        if (themeChanged) {
+            render(false);
+            if (heroCtrl && typeof heroCtrl.refreshLang === 'function') heroCtrl.refreshLang();
+            if (ui && typeof ui.refreshLocale === 'function') ui.refreshLocale();
+        }
+    }
+
+    window.addEventListener('storage', e => {
+        if (!e || e.key === 'eco_theme' || e.key === 'eco_lang' || e.key === null) syncPrefsFromStorage();
+    });
+    window.addEventListener('pageshow', e => {
+        if (e && e.persisted) syncPrefsFromStorage();
+    });
+
     ECO.refreshGameCounts().then(data => {
         if (data) {
             updateBarStats(ECO.i18n[st.lang] || ECO.i18n.pt);
             render(false);
         }
     });
+    if (ECO.prefetchAllCatalogs) ECO.prefetchAllCatalogs();
 })();

@@ -18,7 +18,7 @@
       'display:none', 'box-shadow:0 8px 24px rgba(0,0,0,0.28)',
       theme && theme.light
         ? 'background:#111827;color:#ffffff;border:1px solid rgba(0,0,0,0.12)'
-        : 'background:#f4f4f5;color:#09090b;border:1px solid rgba(255,255,255,0.12)'
+        : 'background:var(--accent, #f4f4f5);color:var(--accent-ink, #09090b);border:1px solid var(--border, rgba(255,255,255,0.12))'
     ].join(';');
     document.body.appendChild(t);
     return t;
@@ -43,18 +43,18 @@
     if (document.getElementById('ecoSharedModalCss')) return;
     const s = document.createElement('style');
     s.id = 'ecoSharedModalCss';
-    const bg = light ? '#ffffff' : '#18181c';
-    const surf = light ? '#f4f4f0' : '#212126';
-    const ink = light ? '#111827' : '#fafafa';
-    const muted = light ? '#4b5563' : '#a1a1aa';
-    const border = light ? '#d8dce2' : 'rgba(255,255,255,0.1)';
-    const accent = light ? '#15803d' : '#22c55e';
-    const accentInk = light ? '#ffffff' : '#051a0d';
+    const bg = light ? '#ffffff' : 'var(--surface, #18181c)';
+    const surf = light ? '#f4f4f0' : 'var(--surface-alt, #212126)';
+    const ink = light ? '#111827' : 'var(--text, #fafafa)';
+    const muted = light ? '#4b5563' : 'var(--muted, #a1a1aa)';
+    const border = light ? '#d8dce2' : 'var(--border, rgba(255,255,255,0.12))';
+    const accent = light ? '#15803d' : 'var(--accent, #ffffff)';
+    const accentInk = light ? '#ffffff' : 'var(--accent-ink, #070709)';
 
     s.textContent = `
       .eco-m-bg {
         position: fixed; inset: 0; z-index: 140;
-        background: ${light ? 'rgba(17,24,39,0.45)' : 'rgba(0,0,0,0.78)'};
+        background: ${light ? 'rgba(17,24,39,0.45)' : 'var(--backdrop-bg, rgba(0,0,0,0.78))'};
         backdrop-filter: blur(8px);
         display: none; align-items: center; justify-content: center; padding: 18px;
       }
@@ -68,7 +68,7 @@
       }
       .eco-m-card {
         width: 100%; max-width: 1020px; max-height: 88vh; overflow-y: auto;
-        background: ${bg}; color: ${ink}; border: 1px solid ${light ? border : 'rgba(255,255,255,0.14)'};
+        background: ${bg}; color: ${ink}; border: 1px solid ${light ? border : 'var(--border, rgba(255,255,255,0.14))'};
         border-radius: 14px; padding: 26px; position: relative;
         font-family: inherit; font-size: 14px; line-height: 1.5;
         scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent;
@@ -79,22 +79,23 @@
       .eco-m-card::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.34); }
       .eco-ig-pill {
         height: 34px; padding: 0 11px; border-radius: 8px;
-        border: 1px solid rgba(255, 84, 0, 0.36);
-        background: rgba(255, 84, 0, 0.1); color: ${ink};
+        border: 1px solid var(--ig-border, rgba(255, 84, 0, 0.36));
+        background: var(--ig-bg, rgba(255, 84, 0, 0.1)); color: var(--ig-text, ${ink});
         font-family: inherit; font-size: 13px; font-weight: 600;
         text-decoration: none; display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
       }
-      .eco-ig-pill:hover { border-color: #ff5400; background: rgba(255, 84, 0, 0.18); }
+      .eco-ig-pill:hover { border-color: #ff5400; background: var(--ig-bg-hover, rgba(255, 84, 0, 0.18)); }
       .eco-m-sm { max-width: 520px; }
       .eco-m-top {
         display: flex; align-items: center; justify-content: space-between;
         gap: 12px; padding-bottom: 14px; border-bottom: 1px solid ${border}; margin-bottom: 18px;
       }
-      .eco-m-top h3 { font-size: 18px; font-weight: 700; margin: 0; }
+      .eco-m-top h3 { font-size: 18px; font-weight: 700; margin: 0; color: ${ink}; }
       .eco-m-close {
         background: ${surf}; color: ${ink}; border: 1px solid ${border};
         border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 13px; font-family: inherit;
       }
+      .eco-m-close:hover { border-color: var(--border-strong, rgba(255,255,255,0.36)); }
       .eco-m-searchbar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
       .eco-m-searchbar input {
         flex: 1; min-width: 180px; height: 42px; padding: 0 14px; border-radius: 8px;
@@ -102,12 +103,12 @@
       }
       .eco-m-btn {
         height: 42px; padding: 0 16px; border-radius: 8px; border: none;
-        background: ${light ? accent : '#ffffff'}; color: ${light ? accentInk : '#070709'}; font-size: 13px; font-weight: 700;
+        background: ${accent}; color: ${accentInk}; font-size: 13px; font-weight: 700;
         cursor: pointer; font-family: inherit; white-space: nowrap; text-decoration: none;
         display: inline-flex; align-items: center; justify-content: center;
         transition: background-color 160ms ease, opacity 160ms ease;
       }
-      .eco-m-btn:hover { background: ${light ? accent : '#e4e4e7'}; opacity: 0.94; }
+      .eco-m-btn:hover { background: ${light ? accent : 'var(--accent-hover, #e4e4e7)'}; opacity: 0.94; }
       .eco-m-btn-sec {
         height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid ${border};
         background: ${surf}; color: ${ink}; font-size: 13px; font-weight: 500;
@@ -121,14 +122,14 @@
         padding: 4px 6px; margin-left: -6px; margin-right: -6px; border-radius: 8px;
         transition: background-color 150ms ease;
       }
-      .eco-s-head:hover { background: rgba(255,255,255,0.04); }
+      .eco-s-head:hover { background: var(--border-soft, rgba(255,255,255,0.04)); }
       .eco-s-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-      .eco-s-head-left strong { color: #ffffff; font-weight: 700; font-size: 15px; }
+      .eco-s-head-left strong { color: ${ink}; font-weight: 700; font-size: 15px; }
       .eco-s-chev {
         width: 16px; height: 16px; color: ${muted}; flex-shrink: 0;
         transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms ease;
       }
-      .eco-s-head:hover .eco-s-chev { color: #ffffff; }
+      .eco-s-head:hover .eco-s-chev { color: ${ink}; }
       .eco-s-group.is-collapsed .eco-s-chev { transform: rotate(-90deg); }
       .eco-s-group.is-collapsed .eco-s-rows { display: none; }
       .eco-s-group.is-collapsed .eco-s-head { margin-bottom: 0; }
@@ -237,7 +238,7 @@
                 <svg class="eco-s-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
                 <strong>${global.ECO.escapeHtml(grp.source.name)}</strong>${grp.source.id === 'onlinefix' ? `<span class="eco-s-meta"> · ${global.ECO.escapeHtml(t.password_label || 'Senha')}: online-fix.me</span>` : ''}
               </div>
-              <span class="eco-s-meta">${grp.matches.length} ${global.ECO.escapeHtml(t.games_count || 'jogos')} · <a href="${global.ECO.escapeHtml(getCatalogHref(grp.source.id))}" target="_blank" rel="noopener" style="color:#ffffff;font-weight:600;text-decoration:none;">${global.ECO.escapeHtml(openCatLbl)}</a></span>
+              <span class="eco-s-meta">${grp.matches.length} ${global.ECO.escapeHtml(t.games_count || 'jogos')} · <a href="${global.ECO.escapeHtml(getCatalogHref(grp.source.id))}" target="_blank" rel="noopener" style="color:var(--text, #ffffff);font-weight:600;text-decoration:none;">${global.ECO.escapeHtml(openCatLbl)}</a></span>
             </div>
             <div class="eco-s-rows">
               ${grp.matches.slice(0, 12).map(m => {
@@ -410,7 +411,7 @@
     injectModalStyles(light);
 
     const gameBg = document.createElement('div');
-    gameBg.className = `eco-m-bg${v4 ? ' is-monolito' : ''}`;
+    gameBg.className = `eco-m-bg${v4 ? ' is-monolito' : ''}${randomMode ? ' is-random' : ''}`;
     gameBg.id = 'ecoGameModal';
     gameBg.setAttribute('role', 'dialog');
     gameBg.setAttribute('aria-modal', 'true');
@@ -505,8 +506,8 @@
           : (t.cat_modal_fallback_syn || 'Release indexado no catálogo {source}.').replace('{source}', curSource ? curSource.name : 'Ecológica Verde'));
       const recCount = curSteam && curSteam.recommendations ? Number(curSteam.recommendations) : 0;
       const steamReviewsHtml = recCount > 0
-        ? `<div style="font-size:13px;color:#fafafa;font-weight:600;">${esc((t.cat_modal_reviews_pos || 'Steam App · {count} avaliações positivas').replace('{count}', recCount.toLocaleString(numLocale)))}</div>`
-        : `<div style="font-size:13px;color:#fafafa;"><strong style="font-weight:600;">${esc(t.cat_modal_steam_app_lbl || 'Steam App · ')}</strong><span style="font-weight:400;color:#a1a1aa;">${esc(unavailLbl)}</span></div>`;
+        ? `<div style="font-size:13px;color:var(--text, #fafafa);font-weight:600;">${esc((t.cat_modal_reviews_pos || 'Steam App · {count} avaliações positivas').replace('{count}', recCount.toLocaleString(numLocale)))}</div>`
+        : `<div style="font-size:13px;color:var(--text, #fafafa);"><strong style="font-weight:600;">${esc(t.cat_modal_steam_app_lbl || 'Steam App · ')}</strong><span style="font-weight:400;color:var(--muted, #a1a1aa);">${esc(unavailLbl)}</span></div>`;
 
       const shots = (curSteam && curSteam.screenshots) ? curSteam.screenshots.slice(0, 6) : [];
       const coverLbl = t.cat_modal_cover || 'Capa do Jogo';
@@ -569,7 +570,7 @@
 
           <div style="min-width:0;display:flex;flex-direction:column;gap:6px;">
             <h2 class="eco-v4-title">${esc(curGame.name)}</h2>
-            <div style="font-size:13px;color:#a1a1aa;font-weight:500;">${esc(genres.slice(0, 4).join(' · '))}</div>
+            <div style="font-size:13px;color:var(--muted, #a1a1aa);font-weight:500;">${esc(genres.slice(0, 4).join(' · '))}</div>
             ${steamReviewsHtml}
           </div>
 
@@ -600,7 +601,7 @@
                 <iframe src="${esc(curYt.embedUrl)}" title="${esc(curYt.title || 'YouTube Trailer')}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
               </div>
             ` : `
-              <div class="eco-v4-stage" style="${activeImg.type === 'shot' && activeImg.thumb ? `background: #0d0d10 url('${esc(activeImg.thumb)}') center / cover no-repeat;` : ''}">
+              <div class="eco-v4-stage" style="${activeImg.type === 'shot' && activeImg.thumb ? `background: var(--stage-bg, #0d0d10) url('${esc(activeImg.thumb)}') center / cover no-repeat;` : ''}">
                 ${activeImg.type === 'cover' ? `<div class="eco-v4-stage-blur" style="background-image:url('${esc(activeImg.src)}')"></div>` : ''}
                 <img class="eco-v4-main-img ${activeImg.type === 'cover' ? 'is-cover-contain' : ''}" src="${esc(activeImg.src)}" alt="${esc(activeImg.label)}" referrerpolicy="no-referrer" onerror="ECO.handleImgError(this)">
                 ${galleryItems.length > 1 ? `
