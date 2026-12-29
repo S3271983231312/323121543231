@@ -10,9 +10,9 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <script>(function(){try{var m=location.hash.match(/(?:^|[#&])theme=(default|green|pro)\b/i);var t=m?m[1].toLowerCase():localStorage.getItem('eco_theme');if(m)localStorage.setItem('eco_theme',t);if(t==='green'||t==='pro')document.documentElement.setAttribute('data-eco-theme',t);else document.documentElement.removeAttribute('data-eco-theme');}catch(_){}})();</script>
-  <link rel="stylesheet" href="shared/v2-kit.css?v=23">
-  <link rel="stylesheet" href="shared/v3-motion.css?v=23">
-  <link rel="stylesheet" href="shared/v4-motion.css?v=23">
+  <link rel="stylesheet" href="shared/v2-kit.css?v=24">
+  <link rel="stylesheet" href="shared/v3-motion.css?v=24">
+  <link rel="stylesheet" href="shared/v4-motion.css?v=24">
   <style>
 :root {
       --bg: #0b0b0c;
@@ -100,7 +100,7 @@
 
     .sec-head { margin-bottom: 18px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
     .sec-head h2 { font-family: 'DM Sans', sans-serif; font-size: 22px; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; }
     .info-card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
       padding: 16px; text-decoration: none; color: var(--text);
@@ -129,7 +129,7 @@
       .v4-search-wrap { flex: 1 1 auto; min-width: 0; max-width: 100% !important; }
       .layout { grid-template-columns: minmax(0, 1fr); }
       .rail { position: static; height: auto; max-width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; gap: 12px; }
-      .v4-side-nav { flex-direction: row; overflow-x: auto; gap: 6px; }
+      .v4-side-nav { display: flex; flex-direction: row; flex-wrap: wrap; overflow-x: visible; gap: 6px; }
       .v4-side-ind { display: none; }
       .v4-side-btn { width: auto; gap: 8px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; white-space: nowrap; }
       .v4-side-btn.active { background: var(--accent, #ffffff); color: var(--accent-ink, #0b0b0c); }
@@ -137,11 +137,28 @@
       .about-wrap, .about-box, .rail-foot { display: none; }
       .stage { padding: 16px 14px 48px; }
     }
+    @media (max-width: 720px) {
+      .bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .seg { border: none; background: transparent; gap: 6px; border-radius: 0; overflow: visible; }
+      .seg button { border: 1px solid var(--border); background: var(--surface); border-radius: 9px; padding: 7px 11px; flex: 1 1 auto; text-align: center; }
+      .seg button.active { border-color: var(--accent, #ffffff); }
+      .bar-stats { white-space: normal; }
+    }
     @media (max-width: 680px) { .src-grid, .two-col { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 520px) {
+      .v4-side-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .v4-side-btn { width: 100%; height: 38px; padding: 0 11px; justify-content: space-between; font-size: 13px; }
+    }
     @media (max-width: 480px) {
       .brand { gap: 7px; }
       .brand-logo { width: 28px; height: 28px; }
       .brand-name { font-size: 14px; }
+      .src-card { padding: 14px; }
+    }
+    @media (max-width: 460px) {
+      .src-spec-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .src-spec-ledger .src-spec-cell:first-child { grid-column: 1 / -1; border-bottom: 1px solid var(--border); }
+      .src-spec-ledger .src-spec-cell:nth-child(2) { border-left: none; }
     }
   </style>
 </head>
@@ -275,18 +292,18 @@
     </aside>
   </div>
 
-  <script src="languages/pt.js?v=23"></script>
-  <script src="languages/en.js?v=23"></script>
-  <script src="languages/es.js?v=23"></script>
-  <script src="languages/ru.js?v=23"></script>
+  <script src="languages/pt.js?v=24"></script>
+  <script src="languages/en.js?v=24"></script>
+  <script src="languages/es.js?v=24"></script>
+  <script src="languages/ru.js?v=24"></script>
   <script src="vendor/pako.min.js"></script>
-  <script src="shared/steam-genres-db.js?v=23"></script>
-  <script src="shared/genre-map.js?v=23"></script>
-  <script src="shared/core.js?v=23"></script>
-  <script src="shared/app-ui.js?v=23"></script>
-  <script src="shared/v2-kit.js?v=23"></script>
-  <script src="shared/v3-kit.js?v=23"></script>
-  <script src="shared/v4-kit.js?v=23"></script>
-  <script src="script.js?v=23"></script>
+  <script src="shared/steam-genres-db.js?v=24"></script>
+  <script src="shared/genre-map.js?v=24"></script>
+  <script src="shared/core.js?v=24"></script>
+  <script src="shared/app-ui.js?v=24"></script>
+  <script src="shared/v2-kit.js?v=24"></script>
+  <script src="shared/v3-kit.js?v=24"></script>
+  <script src="shared/v4-kit.js?v=24"></script>
+  <script src="script.js?v=24"></script>
 </body>
 </html>

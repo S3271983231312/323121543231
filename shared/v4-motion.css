@@ -1183,6 +1183,7 @@ html.eco-theme-switching *::after {
 .eco-m-card.is-monolito {
   max-width: 980px;
   max-height: 92vh;
+  overflow-x: hidden;
   background: var(--modal-bg, #101013);
   border: 1px solid var(--border, rgba(255, 255, 255, 0.14));
   border-radius: 14px;
@@ -1336,6 +1337,8 @@ html.eco-theme-switching *::after {
 .eco-v4-btn-steam {
   height: 38px;
   width: 100%;
+  min-width: 0;
+  overflow: hidden;
   padding: 0 8px;
   border-radius: 10px;
   font-family: inherit;
@@ -1349,6 +1352,14 @@ html.eco-theme-switching *::after {
   cursor: pointer;
   white-space: nowrap;
   transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.eco-v4-btn-ig span,
+.eco-v4-btn-steam span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .eco-v4-btn-ig {
@@ -2250,6 +2261,12 @@ html.eco-theme-switching *::after {
 .eco-dice-btn.is-landing .eco-dice-scene { animation: 0.64s cubic-bezier(0.3, 0, 0.2, 1) both eco-dice-drop; }
 .eco-dice-btn.is-landing .eco-dice-shadow { animation: 0.64s ease-out both eco-dice-shadow-land; }
 
+@media (min-width: 1700px) {
+  .v4-stage {
+    height: clamp(350px, 21.5vw, 430px);
+  }
+}
+
 @media (max-width: 640px) {
   .eco-dice-btn { --eco-dice-scale: 0.5; }
   .eco-m-card.is-monolito .eco-m-top h3 { font-size: 14px; line-height: 1.25; }
@@ -2257,6 +2274,12 @@ html.eco-theme-switching *::after {
   .top-right-ctrl { gap: 6px; }
   .v4-theme-btn { height: 36px; padding: 0 8px; gap: 5px; }
   .v4-theme-lbl { display: none; }
+}
+
+@media (max-width: 420px) {
+  .eco-v4-kv-row { flex-wrap: wrap; gap: 2px 10px; }
+  .eco-v4-kv-row span { white-space: normal; }
+  .eco-v4-kv-row strong { text-align: left; }
 }
 
 @media (prefers-reduced-motion: reduce) {

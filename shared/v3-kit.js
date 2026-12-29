@@ -32,6 +32,7 @@
     `;
 
     const btn = wrap.querySelector('.v3-dd-btn');
+    const menu = wrap.querySelector('.v3-dd-menu');
     btn.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = !wrap.classList.contains('open');
@@ -41,8 +42,24 @@
         if (b) b.setAttribute('aria-expanded', 'false');
       });
       if (willOpen) {
+        if (menu) {
+          menu.style.left = '';
+          menu.style.right = '';
+        }
         wrap.classList.add('open');
         btn.setAttribute('aria-expanded', 'true');
+        if (menu) {
+          const vw = window.innerWidth || document.documentElement.clientWidth;
+          const r = menu.getBoundingClientRect();
+          if (r.right > vw - 10) {
+            menu.style.left = 'auto';
+            menu.style.right = '0';
+            const r2 = menu.getBoundingClientRect();
+            if (r2.left < 10) menu.style.right = `${Math.round(r2.left - 10)}px`;
+          } else if (r.left < 10) {
+            menu.style.left = `${Math.round(10 - r.left)}px`;
+          }
+        }
       }
     });
 

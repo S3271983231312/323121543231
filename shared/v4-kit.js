@@ -98,6 +98,7 @@
       `;
 
       const trigger = container.querySelector('.v4-theme-btn');
+      const menu = container.querySelector('.v4-theme-menu');
       trigger.addEventListener('click', e => {
         e.stopPropagation();
         const willOpen = !container.classList.contains('open');
@@ -107,8 +108,21 @@
           if (b) b.setAttribute('aria-expanded', 'false');
         });
         if (willOpen) {
+          if (menu) {
+            menu.style.right = '';
+            menu.style.maxWidth = 'calc(100vw - 20px)';
+          }
           container.classList.add('open');
           trigger.setAttribute('aria-expanded', 'true');
+          if (menu) {
+            const vw = window.innerWidth || document.documentElement.clientWidth;
+            const r = menu.getBoundingClientRect();
+            if (r.left < 10) {
+              menu.style.right = `${Math.round(r.left - 10)}px`;
+            } else if (r.right > vw - 10) {
+              menu.style.right = `${Math.round(r.right - (vw - 10))}px`;
+            }
+          }
         }
       });
 
